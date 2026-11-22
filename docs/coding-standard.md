@@ -24,6 +24,10 @@ Use the subdirectories the feature needs.
 
 Consolidate reusable components shared across features in `utils/`.
 
+## Shared UI components
+
+Before building a complex UI component, check whether an existing component can be reused or extended. Keep UI components shared across features in `public/utils/ui/<component_name>/`, with their JavaScript and CSS together. Pass in data and callbacks so shared UI components stay independent of Firebase and feature logic. Keep components used within one feature in `public/features/<feature>/components/`.
+
 ## Database ownership and access
 
 Each application-owned Firestore collection, subcollection, or standalone document must have one owning feature. Pages, other features, and Cloud Functions must use the owning feature's public API to read, write, query, or subscribe to its data.
