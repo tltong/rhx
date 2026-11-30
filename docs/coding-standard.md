@@ -34,6 +34,12 @@ Each application-owned Firestore collection, subcollection, or standalone docume
 
 Keep Firestore paths, queries, and data mapping in the owning feature's `infrastructure/` repositories. Those repositories must perform all database operations through the CRUD utilities in `utils/firebase`.
 
+### Feature data schemas
+
+A feature's Firestore schema should contain the data it needs to carry out its responsibilities. When a relationship between datasets must be stored, define a separate linking schema that references the records by stable ID and holds any relationship-specific fields. Assign the linking schema to one owning feature and access it through that feature's public API.
+
+For example, a guardian–student link can store `guardianId`, `studentId`, and the status of the relationship.
+
 ## Authentication and authorization
 
 Perform all authentication operations through the utilities in `utils/firebase`. Validate inputs at feature entry points. Enforce permissions in Cloud Functions for server operations and in Firestore Security Rules for browser access.
