@@ -1,6 +1,10 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
+const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
+
+
 const {
   GenerateQuestions,
 } = require("./generate_questions");
@@ -14,7 +18,7 @@ function createLlmQuestion(index, hasDiagram) {
     topicName: "Numbers",
     hasDiagram,
     ...(hasDiagram
-      ? { diagram: { mermaidCode: "flowchart TD; A --> B" } }
+      ? { diagram: { description: "A bar chart marked 1 and 2" } }
       : {}),
     options: {
       a: "One",
@@ -29,7 +33,7 @@ function createLlmQuestion(index, hasDiagram) {
   };
 }
 
-test("diagram generation renders SVG and stores batches of at most five", async () => {
+test("diagram generation stores PNG images and stores batches of at most five", async () => {
   const requestedBatchSizes = [];
   const avoidLists = [];
   const storedInputs = [];
@@ -58,9 +62,9 @@ test("diagram generation renders SVG and stores batches of at most five", async 
       storedInputs.push(...inputs);
       return inputs.map((input, index) => ({ ...input, id: `q-${index + 1}` }));
     },
-    renderMermaidDiagram: async () => ({ svg: "<svg></svg>" }),
+    createPicture: async () => ({image: picture}),
     hasDiagram: true,
-    llmOptions: { model: "deepseek-v4-pro" },
+    llmOptions: { provider: "openai" },
   });
 
   const result = await useCase.execute("default", "syllabus-1", {
@@ -87,8 +91,8 @@ test("diagram generation renders SVG and stores batches of at most five", async 
   assert.equal(result.prompts.length, 2);
   assert.equal(result.questions.length, 7);
   assert.equal(storedInputs.length, 7);
-  assert.ok(storedInputs.every((question) => question.svg === "<svg></svg>"));
-  assert.ok(storedInputs.every((question) => !("mermaidCode" in question)));
+  assert.ok(storedInputs.every((question) => question.image === picture));
+  assert.ok(storedInputs.every((question) => !("imageDescription" in question)));
 });
 
 test("pre-assessment normal generation ignores avoidance texts", () => {

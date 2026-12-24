@@ -1,6 +1,4 @@
-import {
-  llmQuestionResponseFields
-} from "../../llm_prompt_generator/domain/llm_prompt_generator.js?v=20260822-previous-practice-variety";
+import {llmQuestionResponseFields} from "../../../utils/llm/mcq_response_fields.js";
 import {
   practiceTypes
 } from "../../../config/firebase/practice_schema.js?v=20260727-question-group";
@@ -283,10 +281,10 @@ function toQuestionInput({
       ?? generatedQuestion.explanation,
     `Question ${questionNumber} answerExplanation`
   );
-  const mermaidCode = hasDiagram
+  const imageDescription = hasDiagram
     ? requireText(
-      generatedQuestion[fields.diagram]?.[fields.mermaidCode],
-      `Question ${questionNumber} Mermaid code`
+      generatedQuestion[fields.diagram]?.[fields.description],
+      `Question ${questionNumber} image description`
     )
     : null;
 
@@ -305,7 +303,7 @@ function toQuestionInput({
     group: generationInput.group,
     explanation,
     hasDiagram,
-    ...(mermaidCode ? { mermaidCode } : {}),
+    ...(imageDescription ? { imageDescription } : {}),
     difficulty: requireText(difficultyLevel, "Difficulty level"),
     specialInstruction: generationInput.additionalInstructions,
     language: generationInput.language

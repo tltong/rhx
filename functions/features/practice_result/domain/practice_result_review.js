@@ -1,3 +1,4 @@
+const {normalizeQuestionImage} = require("../../../utils/question_image");
 const OPTION_KEYS = Object.freeze(["a", "b", "c", "d"]);
 
 function requireText(value, fieldName) {
@@ -64,11 +65,6 @@ function normalizeQuestion(question, index) {
   }
 
   const hasDiagram = Boolean(question.hasDiagram);
-  const svg = String(question.svg ?? "").trim();
-
-  if (hasDiagram && !svg) {
-    throw new Error(`${fieldName}.svg is required for a diagram question.`);
-  }
 
   return Object.freeze({
     questionId: requireText(question.questionId, `${fieldName}.questionId`),
@@ -83,7 +79,7 @@ function normalizeQuestion(question, index) {
     tutorEnabled: question.tutorEnabled === true,
     explanation: String(question.explanation ?? "").trim(),
     hasDiagram,
-    svg: hasDiagram ? svg : "",
+    image: normalizeQuestionImage(question.image, hasDiagram),
   });
 }
 

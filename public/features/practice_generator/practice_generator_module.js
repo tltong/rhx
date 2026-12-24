@@ -143,7 +143,7 @@
  *   group: "pre assessment",
  *   explanation: string,
  *   hasDiagram: boolean,
- *   svg: string,
+ *   image: Object|null,
  *   difficulty: string,
  *   language: string,
  *   specialInstruction: string

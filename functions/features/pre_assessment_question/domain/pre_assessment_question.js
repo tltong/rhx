@@ -1,3 +1,4 @@
+const {normalizeQuestionImage} = require("../../../utils/question_image");
 const {
   practiceTypes,
 } = require("../../../schema/practice_schema");
@@ -85,7 +86,7 @@ class PreAssessmentQuestion {
     group = practiceTypes.PRE_ASSESSMENT,
     explanation = "",
     hasDiagram = false,
-    svg = "",
+    image = null,
     difficulty,
     language,
     specialInstruction = "",
@@ -102,7 +103,7 @@ class PreAssessmentQuestion {
     this.group = normalizePreAssessmentQuestionGroup(group);
     this.explanation = optionalText(explanation);
     this.hasDiagram = normalizeHasDiagram(hasDiagram);
-    this.svg = this.hasDiagram ? requireText(svg, "svg") : "";
+    this.image = normalizeQuestionImage(image, this.hasDiagram);
     this.difficulty = requireText(difficulty, "difficulty");
     this.language = requireText(language, "language");
     this.specialInstruction = optionalText(specialInstruction);

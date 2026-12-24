@@ -1,3 +1,4 @@
+const {llmQuestionResponseFields} = require("../../../utils/llm/mcq_response_fields");
 /**
  * @typedef {Object} LlmPromptGenerationInput
  * @property {number} numberOfQuestions
@@ -22,20 +23,6 @@
  * @property {string} topicId
  * @property {string} [additionalInstructions]
  */
-
-const llmQuestionResponseFields = Object.freeze({
-  questions: "questions",
-  questionText: "questionText",
-  topicName: "topicName",
-  hasDiagram: "hasDiagram",
-  diagram: "diagram",
-  mermaidCode: "mermaidCode",
-  options: "options",
-  correctAnswer: "correctAnswer",
-  answerExplanation: "answerExplanation",
-  difficulty: "difficulty",
-  language: "language",
-});
 
 const QUESTION_VARIETY_REQUIREMENTS = Object.freeze([
   "Make the questions substantively different from one another while staying within the selected topic, difficulty, and language.",
@@ -244,7 +231,7 @@ function createLlmQuestionResponseStructure({
 
   if (includeDiagram === true) {
     question[fields.diagram] = {
-      [fields.mermaidCode]: "...",
+      [fields.description]: "...",
     };
   }
 
@@ -267,15 +254,9 @@ function addDiagramRequirements(requirements) {
     "For a diagram question, the question text is only for brief context or supporting explanation and must not provide enough information to answer without interpreting the diagram.",
     "For a diagram question, the options and correct answer must be based primarily on information shown in the diagram.",
     "For a diagram question, answerExplanation must refer to the relevant information shown in the diagram.",
-    "Generate each required diagram from valid Mermaid source.",
-    "Choose the Mermaid diagram type and syntax best suited to each question; diagrams are not limited to flowcharts.",
-    "Use only Mermaid 11 diagram types supported by the renderer, such as flowchart, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, mindmap, timeline, pie, or xychart-beta.",
-    "For bar or line charts, use xychart-beta syntax; never use bar as a Mermaid diagram type.",
-    "For xychart-beta, double-quote every text title, axis title, and x-axis category label, especially non-ASCII labels.",
-    "Return the Mermaid source in diagram.mermaidCode as a correctly escaped JSON string.",
-    "Encode Mermaid line breaks with JSON \\n escapes exactly once; after JSON parsing, mermaidCode must contain actual line breaks rather than literal backslash-n text.",
-    "Do not return SVG; the application will render and sanitize the Mermaid source.",
-    "Mermaid source must not contain configuration directives, click actions, links, scripts, HTML tags, icons, images, or Markdown code fences.",
+    "In diagram.description, specify a clear visual in the question language for a PNG image generator.",
+    "State all labels, units, values, relative positions and other facts needed to solve the problem. Use a simple layout with legible labels.",
+    "Describe only what students should see. Leave out the question text, answer options, answer and solution.",
   );
 }
 

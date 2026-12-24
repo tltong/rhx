@@ -1,3 +1,4 @@
+import {createQuestionImage} from "../../../../utils/ui/question_image/question_image.js";
 import {mountFillInTheBlanksPassage} from "../../../fill_in_the_blanks_question_generator/components/passage_view.js?v=20261105-chinese-count-v1";
 import {resolveStudentCurrentGrade} from "../../../student/domain/student_summary.js";
 import {studentLevels} from "../../../../config/firebase/student_schema.js";
@@ -105,7 +106,7 @@ export function mountSubjectAssessmentDemo({root = document, preview = defaultPr
     const picture = content.previewImage;
     const url = picture?.mimeType === "image/png" && typeof picture.base64 === "string"
       ? "data:image/png;base64," + picture.base64 : content.support?.picture?.url;
-    if (url) {const img = element("img"); img.src = url; img.alt = "Supporting illustration"; img.className = "demo-image"; container.append(img);}
+    if (url) {const img = element("img"); img.src = url; img.alt = picture?.description || "Supporting illustration"; img.className = "demo-image"; container.append(img);}
   }
   function render(assessment) {
     clearPreview();
@@ -119,11 +120,8 @@ export function mountSubjectAssessmentDemo({root = document, preview = defaultPr
         disposers.push(() => view.dispose());
       } else {
         image(content, card); card.append(element("p", content.questionText, "demo-question"));
-        if (content.svg) {
-          const url = URL.createObjectURL(new Blob([content.svg], {type: "image/svg+xml"}));
-          const diagram = element("img"); diagram.src = url; diagram.alt = "Question diagram"; diagram.className = "demo-image";
-          card.append(diagram); disposers.push(() => URL.revokeObjectURL(url));
-        }
+        const diagram = createQuestionImage(doc, content.image, "demo-image");
+        if (diagram) card.append(diagram);
         if (item.questionType === "normal") {
           const options = element("ol"); options.type = "a";
           for (const key of ["a", "b", "c", "d"]) options.append(element("li", content.options[key]));

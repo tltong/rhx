@@ -95,6 +95,9 @@ after(() => {
   else globalThis.firebase = originalFirebase;
 });
 
+const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
+
 function questionInput(overrides = {}) {
   return {
     syllabusId: "math",
@@ -105,7 +108,7 @@ function questionInput(overrides = {}) {
     group: "assessment",
     explanation: "The angles sum to 180°.",
     hasDiagram: false,
-    svg: "",
+    image: null,
     difficulty: "Medium",
     language: "English",
     specialInstruction: "Give the angle in degrees.",
@@ -129,25 +132,21 @@ function storeQuestion(id, overrides = {}) {
 }
 
 for (const [layer, api] of [["backend", backend], ["web", web]]) {
-  test(layer + ": ID-only lookup returns the complete diagram question and untruncated SVG", async () => {
+  test(layer + ": ID-only lookup returns the complete diagram question and PNG reference", async () => {
     storeQuestion("other", {syllabusId: "science", topicId: "plants"});
     storeQuestion("another", {language: "English"});
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">\n'
-      + '<g><text x="20" y="50">角 A &amp; B</text>\n'
-      + '<path d="M 0 0 L 30 40 L 60 0 Z"/>\n'.repeat(1000)
-      + '</g></svg>';
     const {data} = storeQuestion("diagram-question", {
       syllabusId: "advanced-math",
       topicId: "triangles",
       language: "Bahasa Melayu",
       hasDiagram: true,
-      svg,
+      image: picture,
       group: "pre assessment",
     });
     const before = structuredClone([...documents]);
     const question = await api.getQuestionById(" diagram-question ");
     assert.deepEqual({...question}, {...data, id: "diagram-question"});
-    assert.equal(question.svg, svg);
+    assert.deepEqual(question.image, picture);
     assert.equal(question.options[question.correctAnswer], "60°");
     assert.deepEqual([...documents], before);
     const directReads = reads.filter(read => read.kind === "document");
@@ -155,7 +154,7 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
     assert.ok(directReads.every(read => read.path.endsWith("/questionItems/diagram-question")));
   });
 
-  test(layer + ": non-diagram questions return hasDiagram false and empty SVG", async () => {
+  test(layer + ": non-diagram questions return hasDiagram false and a null image", async () => {
     const {data} = storeQuestion("plain-question");
     assert.deepEqual({...await api.getQuestionById("plain-question")}, {...data, id: "plain-question"});
   });
@@ -171,7 +170,7 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
     for (const differentBranch of [
       {syllabusId: "another-syllabus"},
       {language: "中文"},
-      {hasDiagram: true, svg: "<svg><text>30°</text></svg>"},
+      {hasDiagram: true, image: picture},
     ]) {
       documents.clear();
       storeQuestion("shared-id");
@@ -209,9 +208,9 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
     await assert.rejects(() => api.getQuestionById("q"), failure);
   });
 
-  test(layer + ": rejects a diagram question without its required SVG", async () => {
+  test(layer + ": skips a legacy diagram question without a PNG", async () => {
     storeQuestion("broken", {hasDiagram: true, svg: ""});
-    await assert.rejects(() => api.getQuestionById("broken"), /svg is required/);
+    assert.equal(await api.getQuestionById("broken"), null);
   });
 
   test(layer + ": validates stored language and diagram metadata against the actual path", async () => {
@@ -220,7 +219,7 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
     await assert.rejects(() => api.getQuestionById("q"), /does not match its language\/diagram path/);
     documents.get(path).language = "English";
     documents.get(path).hasDiagram = true;
-    documents.get(path).svg = "<svg></svg>";
+    documents.get(path).image = picture;
     await assert.rejects(() => api.getQuestionById("q"), /does not match its language\/diagram path/);
   });
 
@@ -234,14 +233,14 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
   });
 
   test(layer + ": keeps the existing reference lookup and practice answer redaction", async () => {
-    const {data} = storeQuestion("q", {hasDiagram: true, svg: "<svg><text>A</text></svg>"});
+    const {data} = storeQuestion("q", {hasDiagram: true, image: picture});
     const reference = {
       questionId: "q", syllabusId: data.syllabusId, topicId: data.topicId,
       language: data.language, hasDiagram: data.hasDiagram,
     };
     assert.deepEqual({...await api.getQuestion(reference)}, {...data, id: "q"});
     const [practiceQuestion] = await api.getQuestionsForPractice([reference]);
-    assert.equal(practiceQuestion.svg, data.svg);
+    assert.deepEqual(practiceQuestion.image, data.image);
     assert.equal(Object.hasOwn(practiceQuestion, "correctAnswer"), false);
     assert.equal(Object.hasOwn(practiceQuestion, "explanation"), false);
   });
@@ -260,7 +259,7 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
 test("backend and web expose matching feature APIs without a Firebase callable", () => {
   assert.equal(typeof backend.getQuestionById, "function");
   assert.equal(typeof web.getQuestionById, "function");
-  assert.deepEqual(Object.keys(backend).sort(), Object.keys(web).sort());
+  assert.deepEqual(Object.keys(backend).filter(key => key !== "createImportedQuestion").sort(), Object.keys(web).sort());
   const firebaseFunctions = require("../../../functions/index.js");
   assert.equal(Object.hasOwn(firebaseFunctions, "getQuestionById"), false);
 });

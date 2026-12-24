@@ -89,7 +89,7 @@ function toPreAssessmentQuestion(data, syllabusId, topicId) {
     group: data.group,
     explanation: data.explanation || "",
     hasDiagram: data.hasDiagram === true,
-    svg: data.svg || "",
+    image: data.image || null,
     difficulty: data.difficulty,
     language: data.language,
     specialInstruction: data.specialInstruction || ""
@@ -109,7 +109,7 @@ function toPreAssessmentQuestionRecord(question) {
     correctAnswer: question.correctAnswer,
     group: question.group,
     hasDiagram: question.hasDiagram,
-    svg: question.svg,
+    image: question.image,
     explanation: question.explanation,
     difficulty: question.difficulty,
     specialInstruction: question.specialInstruction,
@@ -263,17 +263,19 @@ export class FirestorePreAssessmentQuestionRepository
           ? collection
           : collection.where("group", "==", group);
 
-        return limit === null ? query : query.limit(limit);
+        return query;
       }
     );
 
-    return questions
+    const eligible = questions
+      .filter(question => !question.hasDiagram || question.image)
       .map((question) => toPreAssessmentQuestion(
         question,
         normalizedSyllabusId,
         normalizedTopicId
       ))
       .sort((first, second) => first.id.localeCompare(second.id));
+    return limit === null ? eligible : eligible.slice(0, limit);
   }
 
   async save(question) {

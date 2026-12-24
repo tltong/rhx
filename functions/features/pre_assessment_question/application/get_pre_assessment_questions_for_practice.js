@@ -20,7 +20,7 @@ function toPracticeQuestion(question, questionReference, index) {
     questionText: question.questionText,
     options: Object.freeze({...question.options}),
     hasDiagram: question.hasDiagram,
-    svg: question.svg,
+    image: question.image,
     difficulty: question.difficulty,
     language: question.language,
   });

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
+
 import {test} from "node:test";
 import {createRequire} from "node:module";
 import {GetTutorQuestionById as WebGet} from "./application/get_tutor_question_by_id.js";
@@ -9,7 +12,7 @@ const {GetTutorQuestionById: BackendGet} = require(
 
 for (const [layer, Get] of [["backend", BackendGet], ["web", WebGet]]) {
   test(layer + ": resolves either question feature, retaining complete source data", async () => {
-    const original = {id: "q", correctAnswer: "b", explanation: "Because...", svg: "<svg><text>A</text></svg>"};
+    const original = {id: "q", correctAnswer: "b", explanation: "Because...", image: picture};
     for (const [question, preAssessmentQuestion] of [[original, null], [null, original], [null, null]]) {
       const calls = [];
       const useCase = new Get({

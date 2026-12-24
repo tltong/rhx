@@ -25,7 +25,7 @@
  *   questionsCorrect, totalQuestions, score,
  *   questions: Array<{
  *     questionId, questionText, options, selectedOption, correctAnswer,
- *     isCorrect, tutorEnabled, explanation, hasDiagram, svg
+ *     isCorrect, tutorEnabled, explanation, hasDiagram, image
  *   }>
  * }
  *

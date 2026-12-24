@@ -20,7 +20,7 @@ function toPracticeQuestion(question, questionReference, index) {
     questionText: question.questionText,
     options: Object.freeze({...question.options}),
     hasDiagram: question.hasDiagram,
-    svg: question.svg,
+    image: question.image,
     difficulty: question.difficulty,
     language: question.language,
   });
@@ -31,7 +31,7 @@ class GetQuestionsForPractice {
     this.questionRepository = questionRepository;
   }
 
-  async execute(questionReferences) {
+  async execute(questionReferences, {skipUnavailable = false} = {}) {
     const normalizedReferences = requireQuestionReferences(
       questionReferences,
     );
@@ -39,11 +39,9 @@ class GetQuestionsForPractice {
       normalizedReferences,
     );
 
-    return questions.map((question, index) => toPracticeQuestion(
-      question,
-      normalizedReferences[index],
-      index,
-    ));
+    return questions.flatMap((question, index) =>
+      skipUnavailable && !question ? [] : [toPracticeQuestion(question, normalizedReferences[index], index)]
+    );
   }
 }
 

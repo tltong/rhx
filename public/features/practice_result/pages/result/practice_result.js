@@ -1,3 +1,4 @@
+import {createQuestionFigure} from "../../../../utils/ui/question_image/question_image.js";
 import {
   getPracticeResultReview
 } from "../../practice_result_module.js?v=20261106-topic-tutor-v1";
@@ -32,7 +33,6 @@ const timeEl = document.querySelector("#result-time");
 const questionsEl = document.querySelector("#practice-result-questions");
 
 let loaded = false;
-let diagramObjectUrls = [];
 
 function setStatus(message, isError = false, hidden = false) {
   statusEl.textContent = message;
@@ -55,31 +55,6 @@ function formatTimeTaken(secondsValue) {
   return minutes > 0
     ? `${minutes} min ${seconds} sec`
     : `${seconds} sec`;
-}
-
-function clearDiagramObjectUrls() {
-  diagramObjectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
-  diagramObjectUrls = [];
-}
-
-function createDiagram(question, questionNumber) {
-  if (!question.hasDiagram || !question.svg) {
-    return null;
-  }
-
-  const figure = document.createElement("figure");
-  const image = document.createElement("img");
-  const objectUrl = URL.createObjectURL(
-    new Blob([question.svg], { type: "image/svg+xml" })
-  );
-
-  diagramObjectUrls.push(objectUrl);
-  figure.className = "question-diagram";
-  image.src = objectUrl;
-  image.alt = `Diagram for question ${questionNumber}`;
-  figure.append(image);
-
-  return figure;
 }
 
 function createOptionTag(text, className = "") {
@@ -171,7 +146,7 @@ function createQuestion(question, index) {
   const answerStatus = document.createElement("span");
   const headingActions = document.createElement("div");
   const questionText = document.createElement("p");
-  const diagram = createDiagram(question, questionNumber);
+  const diagram = createQuestionFigure(document, question.hasDiagram ? question.image : null);
 
   item.className = "question-item";
   heading.className = "question-heading";
@@ -212,7 +187,6 @@ function createQuestion(question, index) {
 }
 
 function renderReview(review) {
-  clearDiagramObjectUrls();
   scoreEl.textContent = `${review.score}%`;
   correctEl.textContent =
     `${review.questionsCorrect} of ${review.totalQuestions}`;
@@ -274,5 +248,3 @@ onStudentAuthStateChanged((authUser) => {
 
   void loadReview(authUser);
 });
-
-window.addEventListener("beforeunload", clearDiagramObjectUrls);

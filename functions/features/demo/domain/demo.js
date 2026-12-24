@@ -85,21 +85,36 @@ function markMcq(attempt, answers) {
     questionId: question.id, questionText: question.questionText, options: question.options,
     selectedOption: answers[index].selectedOption, correctAnswer: question.correctAnswer,
     isCorrect: answers[index].selectedOption === question.correctAnswer, explanation: question.explanation || "",
-    svg: question.svg || null, tutorEnabled: attempt.tutorEnabled,
+    image: question.image || null, tutorEnabled: attempt.tutorEnabled,
   }));
   const questionsCorrect = review.filter(item => item.isCorrect).length;
   return {questionsCorrect, totalQuestions: review.length, score: 100 * questionsCorrect / review.length, review};
+}
+function publicPracticeResult(attempt) {
+  const result = attempt.result || null;
+  if (attempt.practiceType !== "normal" || !Array.isArray(result?.review)) return result;
+  return {...result, review: result.review.map(item => ({
+    questionId: item.questionId,
+    questionText: item.questionText,
+    options: item.options,
+    selectedOption: item.selectedOption,
+    correctAnswer: item.correctAnswer,
+    isCorrect: item.isCorrect,
+    explanation: item.explanation,
+    image: item.image || null,
+    tutorEnabled: item.tutorEnabled,
+  }))};
 }
 function publicAttempt(attempt) {
   const result = {attemptId: attempt.attemptId, status: attempt.status, stage: attempt.stage,
     practiceType: attempt.practiceType, subject: attempt.subject, topic: attempt.topic,
     language: attempt.language, difficulty: attempt.difficulty, questionCount: attempt.questionCount,
     progress: attempt.progress || null, submitted: !!attempt.submittedAt,
-    coinsEarned: attempt.submittedAt ? attempt.coinReward : 0, result: attempt.result || null,
+    coinsEarned: attempt.submittedAt ? attempt.coinReward : 0, result: publicPracticeResult(attempt),
     errorMessage: attempt.errorMessage || null};
   if (attempt.questions) result.questions = attempt.questions.map(question => ({
     id: question.id, questionText: question.questionText, options: question.options,
-    svg: question.svg || null, hasDiagram: question.hasDiagram, difficulty: question.difficulty, language: question.language,
+    image: question.image || null, hasDiagram: question.hasDiagram, difficulty: question.difficulty, language: question.language,
   }));
   if (attempt.question) {
     const q = attempt.question;

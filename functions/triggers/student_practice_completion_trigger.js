@@ -1,3 +1,4 @@
+const {openaiApiKey} = require("../utils/llm/openai_util");
 const {
   onDocumentCreated,
 } = require("firebase-functions/v2/firestore");
@@ -373,7 +374,7 @@ const onStudentPracticeCompleted = onDocumentCreated(
     document: COMPLETED_STUDENT_PRACTICE_DOCUMENT,
     memory: "1GiB",
     region: "us-central1",
-    secrets: [deepseekApiKey],
+    secrets: [deepseekApiKey, openaiApiKey],
     timeoutSeconds: 540,
   },
   async (event) => {

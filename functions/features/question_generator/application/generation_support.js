@@ -35,54 +35,27 @@ function isRetryableGenerationError(error) {
   const statuses = new Set([408, 429, 500, 502, 503, 504]);
 
   return statuses.has(error?.status)
-    || /valid JSON|questions array|LLM returned|Question \d+|Mermaid|network|timeout|temporar|does not match/i.test(
+    || /valid JSON|questions array|LLM returned|Question \d+|network|timeout|temporar|does not match/i.test(
       String(error?.message || ""),
     );
 }
 
-function createDiagramRepairDescription(question) {
-  return [
-    "Repair only the Mermaid syntax for this educational question.",
-    `Question: ${question.questionText}`,
-    "Options:",
-    ...Object.entries(question.options || {}).map(
-      ([key, value]) => `${key}: ${value}`,
-    ),
-    `Correct answer: ${question.correctAnswer}`,
-    `Answer explanation: ${question.explanation}`,
-  ].join("\n").slice(0, 4500);
-}
-
-async function renderQuestionDiagrams(
-  questionInputs,
-  renderMermaidDiagram,
-  llmOptions,
-) {
-  const rendered = [];
-
-  for (const questionInput of questionInputs) {
-    const { mermaidCode, ...question } = questionInput;
-
-    if (!question.hasDiagram) {
-      rendered.push(question);
-      continue;
-    }
-
-    const result = await renderMermaidDiagram(
-      mermaidCode,
-      createDiagramRepairDescription(question),
-      llmOptions,
-    );
-    const svg = String(result?.svg || "").trim();
-
-    if (!svg) {
-      throw new Error("Mermaid renderer returned an empty SVG.");
-    }
-
-    rendered.push({ ...question, svg });
+async function attachQuestionImages(questions, createPicture) {
+  const output = [];
+  const parallelImages = 3;
+  for (let start = 0; start < questions.length; start += parallelImages) {
+    const outcomes = await Promise.allSettled(questions.slice(start, start + parallelImages).map(
+      async ({imageDescription, ...question}) => {
+        if (!question.hasDiagram) return question;
+        if (typeof createPicture !== "function") throw new Error("Question picture generation is unavailable.");
+        return {...question, ...await createPicture({...question, imageDescription})};
+      },
+    ));
+    const failed = outcomes.find(outcome => outcome.status === "rejected");
+    if (failed) throw failed.reason;
+    output.push(...outcomes.map(outcome => outcome.value));
   }
-
-  return rendered;
+  return output;
 }
 
 module.exports = {
@@ -91,6 +64,6 @@ module.exports = {
   attachPromptContext,
   copyLlmOptions,
   isRetryableGenerationError,
-  renderQuestionDiagrams,
+  attachQuestionImages,
   requireIdentifier,
 };

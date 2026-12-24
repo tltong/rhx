@@ -5,7 +5,7 @@
  *   -> Promise<Question|null>
  *
  * getQuestionById(questionId: string)
- *   -> Promise<Question|null> including full SVG and answer details.
+ *   -> Promise<Question|null> including PNG image and answer details.
  *   Searches existing question branches. Returns null if missing and throws
  *   with code "ambiguous-question-id" if the ID occurs in multiple branches.
  *
@@ -100,7 +100,7 @@
  *   group: "assessment"|"pre assessment",
  *   explanation?: string,
  *   hasDiagram: boolean,
- *   svg?: string,
+ *   image?: {storagePath: string, url: string, description: string},
  *   difficulty: string,
  *   language: string,
  *   specialInstruction?: string
@@ -113,13 +113,13 @@
  *   correctAnswer?: "a"|"b"|"c"|"d",
  *   group?: "assessment"|"pre assessment",
  *   explanation?: string,
- *   svg?: string,
+ *   image?: {storagePath: string, url: string, description: string},
  *   difficulty?: string,
  *   specialInstruction?: string
  * }
  *
  * Question output contains every QuestionInput field with normalized values
- * and an id. svg is required when hasDiagram is true.
+ * and an id. A PNG image is required when hasDiagram is true.
  *
  * PracticeQuestion output excludes correctAnswer, explanation, group, and
  * specialInstruction:
@@ -130,7 +130,7 @@
  *   questionText: string,
  *   options: {a: string, b: string, c: string, d: string},
  *   hasDiagram: boolean,
- *   svg: string,
+ *   image: {storagePath: string, url: string, description: string}|null,
  *   difficulty: string,
  *   language: string
  * }
@@ -179,7 +179,7 @@ const {
  * @property {string} [correctAnswer]
  * @property {string} [group]
  * @property {string} [explanation]
- * @property {string} [svg]
+ * @property {Object} [image]
  * @property {string} [difficulty]
  * @property {string} [specialInstruction]
  */
@@ -223,8 +223,8 @@ async function listQuestionIds(input) {
   return listQuestionIdsUseCase.execute(input);
 }
 
-async function getQuestionsForPractice(questionReferences) {
-  return getQuestionsForPracticeUseCase.execute(questionReferences);
+async function getQuestionsForPractice(questionReferences, options) {
+  return getQuestionsForPracticeUseCase.execute(questionReferences, options);
 }
 
 /**
@@ -269,7 +269,12 @@ async function deleteQuestion(questionReference) {
   return deleteQuestionUseCase.execute(questionReference);
 }
 
+function createImportedQuestion(input) {
+  return questionRepository.createImported(input);
+}
+
 module.exports = {
+  createImportedQuestion,
   checkQuestionAnswers,
   getQuestion,
   getQuestionById,

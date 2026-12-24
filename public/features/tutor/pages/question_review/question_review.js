@@ -1,3 +1,4 @@
+import {createQuestionImage} from "../../../../utils/ui/question_image/question_image.js";
 import {
   getTutorConfig, getTutorMiniQuestionSet, checkTutorMiniQuestionAnswer,
   getTutorQuestionById,
@@ -23,8 +24,6 @@ export function mountQuestionReview({
   onAuthChanged = onStudentAuthStateChanged,
   navigate = url => globalThis.location.replace(url),
   mathText = setMathText,
-  createDiagramUrl = svg => URL.createObjectURL(new Blob([svg], {type: "image/svg+xml"})),
-  revokeDiagramUrl = url => URL.revokeObjectURL(url),
   reportError = details => console.error("Question review failed", details),
 } = {}) {
   const assessmentId = params.get("assessmentId")?.trim() || "";
@@ -62,7 +61,6 @@ export function mountQuestionReview({
   let language = "";
   let index = 0;
   let answerChecked = false;
-  let diagramUrl = null;
   let destroyed = false;
   let pending = Promise.resolve();
   let loadSelection = {additional: false};
@@ -97,8 +95,6 @@ export function mountQuestionReview({
   }
 
   function clearDiagram() {
-    if (diagramUrl) revokeDiagramUrl(diagramUrl);
-    diagramUrl = null;
     el("review-diagram").replaceChildren();
     el("review-diagram").hidden = true;
   }
@@ -202,11 +198,8 @@ export function mountQuestionReview({
       return item;
     }));
     clearDiagram();
-    if (question.hasDiagram && question.svg) {
-      const image = root.createElement("img");
-      diagramUrl = createDiagramUrl(question.svg);
-      image.src = diagramUrl;
-      image.alt = "Diagram for the original question";
+    const image = createQuestionImage(root, question.image);
+    if (image) {
       image.addEventListener("error", () => {
         el("review-diagram").textContent = "The diagram could not be displayed.";
       });

@@ -1,15 +1,9 @@
-const {getAuth} = require("firebase-admin/auth");
-const {getFirebaseApp} = require("../../../utils/firebase/firebase_ops");
-const {isSiteAdmin} = require("../../site_admin/site_admin_module");
+const {getFirebaseAuthUser} = require("../../../utils/firebase/firebase_auth");
+const {isSiteAdmin, requireVerifiedSiteAdministrator} = require("../../site_admin/site_admin_module");
 const {problem} = require("../domain/subject_assessment");
-async function requireAdministrator(context = {}) {
-  if (!context.updatedBy) throw problem("Sign in with a verified administrator account.", "unauthenticated");
-  const user = await getAuth(getFirebaseApp()).getUser(context.updatedBy);
-  if (user.disabled || !user.emailVerified || !user.email || !await isSiteAdmin(user.email)) throw problem("A verified site administrator is required.", "permission-denied");
-  return {uid: user.uid, assertAccess() {}};
-}
+const requireAdministrator = (context = {}) => requireVerifiedSiteAdministrator(context.updatedBy);
 function createAssessmentAuthorizer({getDb = require("../../../utils/firebase/firebase_ops").getFirestoreDb,
-  getUser = uid => getAuth(getFirebaseApp()).getUser(uid), isAdministrator = isSiteAdmin} = {}) {
+  getUser = getFirebaseAuthUser, isAdministrator = isSiteAdmin} = {}) {
   return async ({studentId, write = false}, context = {}) => {
     const uid = context.auth?.uid || context.updatedBy;
     if (!uid) throw problem("Sign in to access subject assessments.", "unauthenticated");

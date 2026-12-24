@@ -10,7 +10,7 @@ const {
   attachPromptContext,
   copyLlmOptions,
   isRetryableGenerationError,
-  renderQuestionDiagrams,
+  attachQuestionImages,
   requireIdentifier,
 } = require("./generation_support");
 
@@ -20,14 +20,14 @@ class GeneratePlannedQuestions {
     generateLlmText,
     getSyllabusById,
     writeQuestions,
-    renderMermaidDiagram,
+    createPicture,
     llmOptions = {},
   }) {
     this.generatePrompt = generatePrompt;
     this.generateLlmText = generateLlmText;
     this.getSyllabusById = getSyllabusById;
     this.writeQuestions = writeQuestions;
-    this.renderMermaidDiagram = renderMermaidDiagram;
+    this.createPicture = createPicture;
     this.llmOptions = copyLlmOptions(llmOptions);
   }
 
@@ -67,11 +67,7 @@ class GeneratePlannedQuestions {
         questionOffset,
       });
 
-      return renderQuestionDiagrams(
-        questionInputs,
-        this.renderMermaidDiagram,
-        this.llmOptions,
-      );
+      return questionInputs;
     } catch (error) {
       if (retryAttempt === 0 && isRetryableGenerationError(error)) {
         return this.generateBatch({
@@ -125,7 +121,7 @@ class GeneratePlannedQuestions {
 
       return {
         prompts,
-        questions: await this.writeQuestions(questionInputs),
+        questions: await this.writeQuestions(await attachQuestionImages(questionInputs, this.createPicture)),
         batches,
       };
     } catch (error) {

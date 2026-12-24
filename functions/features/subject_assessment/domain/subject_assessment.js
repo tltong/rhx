@@ -43,6 +43,18 @@ function slots(configuration) {
   return result;
 }
 function slotId(position) {return String(position).padStart(8, "0");}
+function mcqContentSnapshot(content) {
+  return {
+    questionText: content.questionText,
+    options: {...content.options},
+    hasDiagram: content.hasDiagram,
+    image: content.image || null,
+    previewImage: content.previewImage,
+    specialInstruction: content.specialInstruction || "",
+    language: content.language,
+  };
+}
+
 async function makeItem(slot, content, source, topicName) {
   if (!["reused", "generated"].includes(source)) throw problem("Unknown content source.");
   if (String(content.difficulty).toLowerCase() !== slot.difficulty) throw problem("The selected content has the wrong difficulty.");
@@ -50,8 +62,7 @@ async function makeItem(slot, content, source, topicName) {
   if (slot.questionType === "normal") {
     if (!content.questionText || !["a", "b", "c", "d"].every(key => typeof content.options?.[key] === "string" && content.options[key].trim())
         || !["a", "b", "c", "d"].includes(content.correctAnswer)) throw problem("The MCQ content is incomplete.");
-    contentSnapshot = {questionText: content.questionText, options: {...content.options}, hasDiagram: content.hasDiagram,
-      svg: content.svg || "", specialInstruction: content.specialInstruction || "", language: content.language};
+    contentSnapshot = mcqContentSnapshot(content);
     marking = {correctAnswer: content.correctAnswer, explanation: content.explanation || ""};
   } else if (slot.questionType === "essay") {
     if (!content.questionText) throw problem("The essay content is incomplete.");
@@ -68,7 +79,12 @@ async function makeItem(slot, content, source, topicName) {
   const key = identity(slot.questionType, content);
   return clean({...slot, topicName, identity: key, sourceKey: await sourceKey(key), sourceReference: poolReference(slot.questionType, content), source, contentSnapshot, marking});
 }
-function publicItem({marking, essayTypeSelection, identity: contentIdentity, ...item}) {return clean(item);}
+function publicItem({marking, essayTypeSelection, identity: contentIdentity, ...item}) {
+  if (item.questionType === "normal" && item.contentSnapshot) {
+    item.contentSnapshot = mcqContentSnapshot(item.contentSnapshot);
+  }
+  return clean(item);
+}
 function summary(items) {
   return {itemCount: items.length, questionCount: items.reduce((count, item) => count + (item.questionType === "fillInTheBlanks" ? item.contentSnapshot.questionCount : 1), 0),
     passageCount: items.filter(item => item.questionType === "fillInTheBlanks").length,

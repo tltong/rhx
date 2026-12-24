@@ -107,6 +107,7 @@ class GenerateAssessmentPractice {
     getQuestionsForPractice,
     listAssignedPracticeIds,
     listCompletedPracticeIds,
+    listSubjectAssessmentUsedMcqs = async () => [],
     getPracticeById,
     generateQuestions,
     generateQuestionsWithDiagram,
@@ -157,6 +158,7 @@ class GenerateAssessmentPractice {
       listCompletedPracticeIds,
       "listCompletedPracticeIds",
     );
+    this.listSubjectAssessmentUsedMcqs = listSubjectAssessmentUsedMcqs;
     this.getPracticeById = requireFunction(
       getPracticeById,
       "getPracticeById",
@@ -191,9 +193,10 @@ class GenerateAssessmentPractice {
     topicId,
     language,
   }) {
-    const [assignedPracticeIds, completedPracticeIds] = await Promise.all([
+    const [assignedPracticeIds, completedPracticeIds, subjectMcqs] = await Promise.all([
       this.listAssignedPracticeIds({studentId}),
       this.listCompletedPracticeIds({studentId}),
+      this.listSubjectAssessmentUsedMcqs({studentId, syllabusId, topicId, language}),
     ]);
     const practiceIds = [...new Set([
       ...(Array.isArray(assignedPracticeIds) ? assignedPracticeIds : []),
@@ -202,8 +205,7 @@ class GenerateAssessmentPractice {
     const practices = await Promise.all(
       practiceIds.map((practiceId) => this.getPracticeById(practiceId)),
     );
-    const questionReferences = [];
-    const referenceKeys = new Set();
+    const referenceKeys = new Set(subjectMcqs.map(question => getQuestionReferenceKey(question)));
 
     practices.forEach((practice) => {
       if (
@@ -228,27 +230,11 @@ class GenerateAssessmentPractice {
           "practice question",
         );
 
-        if (!referenceKeys.has(key)) {
-          referenceKeys.add(key);
-          questionReferences.push(toQuestionReference(
-            questionReference,
-            "practice question",
-          ));
-        }
+        referenceKeys.add(key);
       });
     });
 
-    if (questionReferences.length === 0) {
-      return new Set();
-    }
-
-    const usedQuestions = await this.getQuestionsForPractice(
-      questionReferences,
-    );
-
-    return new Set(usedQuestions.map((question, index) => (
-      getQuestionReferenceKey(question, `used question ${index + 1}`)
-    )));
+    return referenceKeys;
   }
 
   async loadPreviousPracticeQuestionTexts({
@@ -309,6 +295,7 @@ class GenerateAssessmentPractice {
 
     const previousQuestions = await this.getQuestionsForPractice(
       candidates.slice(0, 3).flatMap(({references}) => references),
+      {skipUnavailable: true},
     );
     const texts = {
       withoutDiagram: [],
@@ -374,6 +361,7 @@ class GenerateAssessmentPractice {
             `candidate question ${index + 1}`,
           ),
         ))
+        .sort((first, second) => Number(Boolean(second.sourceId)) - Number(Boolean(first.sourceId)))
         .slice(0, numberOfQuestions)
     );
 
@@ -427,7 +415,7 @@ class GenerateAssessmentPractice {
           language,
           group: this.assessmentPracticeType,
           topicId,
-          avoidQuestionTexts,
+          avoidQuestionTexts: [...avoidQuestionTexts, ...reusedQuestions.map(question => question.questionText)],
         },
       ),
       "Question generation result",

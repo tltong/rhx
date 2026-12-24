@@ -1,3 +1,4 @@
+const {normalizeQuestionImage} = require("../../../utils/question_image");
 const {
   practiceTypes,
 } = require("../../../schema/practice_schema");
@@ -160,7 +161,7 @@ function normalizeQuestionGroup(value) {
  * @property {string} group
  * @property {string} [explanation]
  * @property {boolean} hasDiagram
- * @property {string} [svg]
+ * @property {Object} [image]
  * @property {string} difficulty
  * @property {string} language
  * @property {string} [specialInstruction]
@@ -178,10 +179,11 @@ class Question {
     group,
     explanation = "",
     hasDiagram,
-    svg = "",
+    image = null,
     difficulty,
     language,
     specialInstruction = "",
+    sourceId = "",
   } = {}) {
     this.id = optionalId(id);
     this.syllabusId = requireText(syllabusId, "syllabusId");
@@ -192,10 +194,11 @@ class Question {
     this.group = normalizeQuestionGroup(group);
     this.explanation = optionalText(explanation);
     this.hasDiagram = normalizeQuestionHasDiagram(hasDiagram);
-    this.svg = this.hasDiagram ? requireText(svg, "svg") : "";
+    this.image = normalizeQuestionImage(image, this.hasDiagram);
     this.difficulty = requireText(difficulty, "difficulty");
     this.language = requireText(language, "language");
     this.specialInstruction = optionalText(specialInstruction);
+    if (sourceId) this.sourceId = requireText(sourceId, "sourceId");
   }
 
   update(changes = {}) {

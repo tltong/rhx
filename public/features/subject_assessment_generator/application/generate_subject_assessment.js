@@ -49,7 +49,9 @@ class GenerateSubjectAssessment {
         if (!checkpoint?.item) {
           const bucket = JSON.stringify([slot.topicId, slot.questionType, slot.difficulty, selectedSlot.essayTypeId]);
           if (!candidateSets.has(bucket)) candidateSets.set(bucket, await pool.list(selectedSlot));
-          const candidates = candidateSets.get(bucket).filter(candidate => !used.has(candidate.identity));
+          const unused = candidateSets.get(bucket).filter(candidate => !used.has(candidate.identity));
+          const imported = slot.questionType === "normal" ? unused.filter(candidate => candidate.content?.sourceId) : [];
+          const candidates = imported.length ? imported : unused;
           let content, source, draft = null;
           if (candidates.length) {
             const draw = this.random();

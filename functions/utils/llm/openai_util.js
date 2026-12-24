@@ -12,7 +12,19 @@ class OpenAIUtil {
   async generateText(input, {model = "gpt-6-luna", maxTokens = 8192, timeoutMs = IMAGE_GENERATION_TIMEOUT_MS} = {}) {
     const prompt = typeof input === "string" ? input : input?.prompt;
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 500000) throw Object.assign(new Error("Provide a text-generation prompt."), {code: "invalid-argument"});
-    const response = await this.createClient().responses.create({model, store: false, input: prompt,
+    let contentInput = prompt;
+    if (input?.image) {
+      const {mimeType, base64} = input.image;
+      if (mimeType !== "image/png" || typeof base64 !== "string" || !base64.length || base64.length > 16 * 1024 * 1024 ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+        throw Object.assign(new Error("Provide a PNG for image verification."), {code: "invalid-argument"});
+      }
+      contentInput = [{role: "user", content: [
+        {type: "input_text", text: prompt},
+        {type: "input_image", detail: "high", image_url: `data:image/png;base64,${base64}`},
+      ]}];
+    }
+    const response = await this.createClient().responses.create({model, store: false, input: contentInput,
       max_output_tokens: Math.max(128, Math.min(32768, Number(maxTokens) || 8192)), text: {format: {type: "json_object"}}},
     {timeout: Math.max(1, Math.min(IMAGE_GENERATION_TIMEOUT_MS, Number(timeoutMs) || IMAGE_GENERATION_TIMEOUT_MS))});
     if (response.status !== "completed") throw Object.assign(new Error("Text generation did not complete."), {code: "text-generation-incomplete"});

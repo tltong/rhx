@@ -37,7 +37,7 @@ test("GetPracticeResultReview composes answers and explanations", async () => {
         options: {a: "1", b: "2", c: "3", d: "4"},
         explanation: "Adding one and one gives two.",
         hasDiagram: false,
-        svg: "",
+        image: null,
       }],
     },
   });

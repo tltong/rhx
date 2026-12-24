@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import vm from "node:vm";
 import {test} from "node:test";
+import {createQuestionFigure} from "../../../../utils/ui/question_image/question_image.js";
 
 const code = (await readFile(new URL("./practice_generator_admin.js", import.meta.url), "utf8"))
   .replace(/^import[\s\S]*?from\s+"[^"]+";\n/gm, "");
@@ -52,7 +53,7 @@ function harness(options = {}) {
     topicName: "Writing", language: "English", questions: [essayQuestion], replacement: {replaced: false}};
   const context = vm.createContext({
     document: {querySelector: selector => get(selector.slice(1)), createElement: () => new Element()},
-    console, URL, Blob,
+    console, URL, Blob, createQuestionFigure,
     setMathText: (element, text) => {element.textContent = text;},
     createSyllabusLanguageKey: value => value.toLowerCase(),
     loadPreAssessmentGeneratorOptions: async () => ({syllabuses}),
@@ -81,8 +82,12 @@ test("page derives essay generation from the topic framework", async () => {
   assert.equal(h.syllabuses[1].topics[0].preAssessmentPractices.english.practiceType, "essay");
 });
 
-test("normal mode keeps the current generator, allocation and MCQ preview", async () => {
+test("normal mode renders the generated PNG in the MCQ preview", async () => {
   const h = harness(); await h.ready;
+  const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+  const image = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test",
+    description: "Scale showing 2."};
+  Object.assign(h.normalResult.questions[0], {hasDiagram: true, image});
   await h.get("syllabus-select").edit("normal-syllabus");
   assert.equal(h.get("practice-type-select").value, "normal");
   await h.get("generate-practice").click();
@@ -90,6 +95,10 @@ test("normal mode keeps the current generator, allocation and MCQ preview", asyn
   assert.equal(h.get("allocation-summary").hidden, false);
   assert.equal(h.get("allocation-body").children.length, 3);
   assert.equal(h.get("questions-container").children.length, 1);
+  const question = h.get("questions-container").children[0];
+  const figure = question.children.find(child => child.className === "question-diagram");
+  assert.equal(figure.children[0].src, image.url);
+  assert.equal(figure.children[0].alt, image.description);
   assert.equal(h.syllabuses[0].topics[0].preAssessmentPractices.english.practiceType, "normal");
 });
 

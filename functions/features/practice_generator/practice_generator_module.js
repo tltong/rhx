@@ -86,6 +86,7 @@ const generateAssessmentPracticeUseCase = new GenerateAssessmentPractice({
   getQuestionsForPractice,
   listAssignedPracticeIds,
   listCompletedPracticeIds,
+  listSubjectAssessmentUsedMcqs: scope => require("../subject_assessment_generator/subject_assessment_generator_module").listSubjectAssessmentUsedMcqs(scope),
   getPracticeById,
   generateQuestions,
   generateQuestionsWithDiagram,

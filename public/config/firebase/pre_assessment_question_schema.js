@@ -53,7 +53,7 @@ export const preAssessmentQuestionSchema = {
               enum: [practiceTypes.PRE_ASSESSMENT]
             },
             hasDiagram: "boolean",
-            svg: "string",
+            image: {type: "map|null", fields: {storagePath: "string", url: "string", description: "string"}},
             explanation: "string",
             difficulty: "string",
             specialInstruction: "string",

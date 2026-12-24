@@ -107,7 +107,7 @@ export class GetPracticeResultReview {
         tutorEnabled: await tutorEnabledFor(question, reference),
         explanation: question.explanation,
         hasDiagram: question.hasDiagram,
-        svg: question.svg
+        image: question.image
       };
     }));
 

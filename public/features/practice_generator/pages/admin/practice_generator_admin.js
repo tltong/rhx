@@ -1,3 +1,4 @@
+import {createQuestionFigure} from "../../../../utils/ui/question_image/question_image.js";
 import {generateFillInTheBlanksPractice, loadFillInTheBlanksPractice} from "../../../fill_in_the_blanks_practice_generator/fill_in_the_blanks_practice_generator_module.js?v=20261105-chinese-count-v1";
 import {mountFillInTheBlanksPassage} from "../../../fill_in_the_blanks_question_generator/components/passage_view.js?v=20261105-chinese-count-v1";
 import {generateEssayPractice, loadEssayPractice} from "../../../essay_practice_generator/essay_practice_generator_module.js?v=20261112-essay-variation-v1";
@@ -40,7 +41,6 @@ const QUESTION_OPTION_KEYS = Object.freeze(["a", "b", "c", "d"]);
 
 let syllabuses = [];
 let pageBusy = false;
-let diagramObjectUrls = [];
 let existingPracticeLoadVersion = 0;
 
 function setStatus(message, isError = false) {
@@ -291,8 +291,6 @@ function renderAllocation(allocation) {
 }
 
 function clearQuestions() {
-  diagramObjectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
-  diagramObjectUrls = [];
   questionsContainer.replaceChildren();
 }
 
@@ -374,20 +372,8 @@ function renderQuestions(questions = []) {
     explanation.append(explanationSummary, explanationText);
     item.append(heading);
 
-    if (question.hasDiagram && question.svg) {
-      const diagram = document.createElement("figure");
-      const image = document.createElement("img");
-      const objectUrl = URL.createObjectURL(
-        new Blob([question.svg], { type: "image/svg+xml" })
-      );
-
-      diagramObjectUrls.push(objectUrl);
-      diagram.className = "question-diagram";
-      image.src = objectUrl;
-      image.alt = `Diagram for question ${questionIndex + 1}`;
-      diagram.append(image);
-      item.append(diagram);
-    }
+    const figure = createQuestionFigure(document, question.hasDiagram ? question.image : null);
+    if (figure) item.append(figure);
 
     item.append(questionText, options, explanation);
     questionsContainer.append(item);

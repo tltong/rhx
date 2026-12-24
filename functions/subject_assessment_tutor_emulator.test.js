@@ -22,9 +22,10 @@ test("subject assessment Tutor uses published wrong-MCQ snapshots and current ac
   await db.doc("syllabuses/english").set({country: "Malaysia", level: "primary", year: 4, subject: "English", languages: ["English"]});
   await db.doc("syllabuses/english/topics/reading").set({topicName: "Reading", tutorEnabled: true});
   await db.doc("syllabuses/english/topics/disabled").set({topicName: "Disabled", tutorEnabled: false});
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>A = 60°</text></svg>';
+  const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+  const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
   const paper = {studentId: "student", syllabusId: "english", language: "English", itemCount: 6};
-  const contentSnapshot = {questionText: "Frozen original question", options: {a: "One", b: "Two", c: "Three", d: "Four"}, hasDiagram: true, svg, specialInstruction: "Use the diagram."};
+  const contentSnapshot = {questionText: "Frozen original question", options: {a: "One", b: "Two", c: "Three", d: "Four"}, hasDiagram: true, image: picture, specialInstruction: "Use the diagram."};
   const items = [1, 2, 3, 4, 5, 6].map(position => ({position, topicId: position === 4 ? "disabled" : "reading", topicName: "Reading", questionType: position === 5 ? "essay" : position === 6 ? "fillInTheBlanks" : "normal", difficulty: "medium", sourceReference: "questions/deleted-pool-item", contentSnapshot}));
   const result = {...paper, score: 20, scoringPolicy: {version: 2, aggregation: "topic"}};
   const marked = items.map(item => ({position: item.position, questionType: item.questionType, score: item.position === 3 ? 100 : 0,
@@ -55,7 +56,7 @@ test("subject assessment Tutor uses published wrong-MCQ snapshots and current ac
     for (const position of [1, 2]) {
       const question = await api.getSubjectAssessmentTutorQuestion(select(position), student);
       assert.equal(question.questionText, contentSnapshot.questionText); assert.deepEqual(question.options, contentSnapshot.options);
-      assert.equal(question.svg, svg); assert.equal(question.correctAnswer, "b"); assert.equal(question.explanation, "Frozen marking explanation");
+      assert.deepEqual(question.image, picture); assert.equal(question.correctAnswer, "b"); assert.equal(question.explanation, "Frozen marking explanation");
       assert.equal(question.tutorEnabled, true); assert.equal("studentId" in question, false);
     }
     for (const position of [3, 5, 6]) await assert.rejects(() => api.getSubjectAssessmentTutorQuestion(select(position), student), {code: "failed-precondition"});

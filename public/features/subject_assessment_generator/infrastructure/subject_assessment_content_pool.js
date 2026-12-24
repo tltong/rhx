@@ -1,8 +1,7 @@
 import {eligibleEssayTypeIds, chooseEssayType, normalizedTheme} from "../../essay_config/domain/essay_type_selection.js?v=20261112-essay-variation-v1";
 import {questionMatchesConfiguration} from "../../essay_config/domain/essay_config.js?v=20261112-essay-variation-v1";
 import {scan} from "../../subject_assessment/infrastructure/firestore_subject_assessment_repository.js?v=20261112-essay-variation-v1";
-import {identity, poolReference, problem, clean} from "../../subject_assessment/domain/subject_assessment.js?v=20261112-essay-variation-v1";
-import {GenerateQuestions} from "../../question_generator/application/generate_questions.js?v=20261109-subject-assessment-generation-v1";
+import {identity, problem} from "../../subject_assessment/domain/subject_assessment.js?v=20261112-essay-variation-v1";
 import {GenerateEssayQuestion} from "../../essay_question_generator/application/generate_essay_question.js?v=20261112-essay-variation-v1";
 import {questionCollectionPath, readQuestion} from "../../essay_question_generator/domain/essay_question.js?v=20261112-essay-variation-v1";
 import * as fill from "../../fill_in_the_blanks_question_generator/domain/fill_in_the_blanks.js?v=20261109-subject-assessment-generation-v1";
@@ -18,6 +17,9 @@ class SubjectAssessmentContentPool {
     return this.cache.history ||= this.deps.loadStudentEssayHistory ? await this.deps.loadStudentEssayHistory(this.run.studentId) : {questionIds: new Set(), typeIds: new Set(), themes: new Set()};
   }
   async selectSlot(slot, checkpoint, {pooled = true} = {}) {
+    if (slot.questionType === "normal" && checkpoint?.contentSnapshot?.hasDiagram && !checkpoint.contentSnapshot.image) {
+      return {...slot, invalidateCheckpoint: true};
+    }
     if (slot.questionType !== "essay") return slot;
     const config = await this.essaySettings(), history = await this.essayHistory();
     const eligibleTypeIds = eligibleEssayTypeIds(config, this.criteria(slot));
@@ -40,15 +42,10 @@ class SubjectAssessmentContentPool {
   async list(slot) {
     const criteria = this.criteria(slot), db = this.deps.getDb();
     if (slot.questionType === "normal") {
-      const result = [];
-      for (const hasDiagram of [false, true]) {
-        const reference = poolReference("normal", {...criteria, hasDiagram, id: "placeholder"});
-        const collection = db.collection(reference.slice(0, reference.lastIndexOf("/")));
-        const docs = (await scan(collection.where("group", "==", "assessment")))
-          .filter(doc => String(doc.data().difficulty).trim().toLowerCase() === slot.difficulty);
-        result.push(...docs.map(doc => this.candidate("normal", {...doc.data(), ...criteria, hasDiagram, id: doc.id})));
-      }
-      return result;
+      const groups = await Promise.all([false, true].map(hasDiagram => this.deps.listQuestionsByTopic(
+        criteria.syllabusId, criteria.topicId, {language: criteria.language, difficulty: criteria.difficulty, group: "assessment", hasDiagram}
+      )));
+      return groups.flat().map(question => this.candidate("normal", question));
     }
     if (slot.questionType === "essay") {
       const settings = await this.essaySettings(), history = await this.essayHistory();
@@ -86,14 +83,9 @@ class SubjectAssessmentContentPool {
       if (!prompt?.id) throw problem("Configure the default MCQ prompt before generating new questions.", "failed-precondition");
       const percentage = await this.deps.getDiagramPercentage(criteria.syllabusId, criteria.topicId);
       const hasDiagram = percentage === 100 || percentage > 0 && this.deps.random() * 100 < percentage;
-      const generator = new GenerateQuestions({generatePrompt: hasDiagram ? this.deps.generatePromptWithDiagram : this.deps.generatePrompt,
-        generateLlmText: this.deps.generateText, getSyllabusById: async () => this.run.syllabus,
-        writeQuestions: async questions => questions.map(question => ({...question, id: contentId})),
-        hasDiagram, renderMermaidDiagram: this.deps.renderDiagram,
-        llmOptions: hasDiagram ? this.deps.llmProfiles.DIAGRAM_PRO : this.deps.llmProfiles.STANDARD_PRO});
-      const result = await generator.execute(prompt.id, criteria.syllabusId, {numberOfQuestions: 1, topicId: slot.topicId,
-        language: criteria.language, difficultyLevel: slot.difficulty, group: "assessment", avoidQuestionTexts});
-      return result.questions[0];
+      const draft = await this.deps.draftMcq(prompt.id, criteria.syllabusId, {topicId: slot.topicId,
+        language: criteria.language, difficultyLevel: slot.difficulty, group: "assessment", avoidQuestionTexts}, {hasDiagram, previewOnly});
+      return {...draft, id: contentId};
     }
     if (slot.questionType === "essay") {
       this.cache.previewImage = null;
@@ -132,21 +124,6 @@ class SubjectAssessmentContentPool {
       } catch { /* Written passage remains complete. */ }
     }
     return draft;
-  }
-  async save(type, draft) {
-    this.run.access.assertAccess?.();
-    if (type === "normal") {
-      const existing = await this.deps.getDb().doc(poolReference(type, draft)).get();
-      if (existing.exists) {
-        const saved = existing.data();
-        if (["questionText", "correctAnswer", "difficulty", "svg"].some(key => (saved[key] || "") !== (draft[key] || ""))
-            || ["a", "b", "c", "d"].some(key => saved.options?.[key] !== draft.options?.[key])) throw problem("A generated question ID belongs to different content.", "already-exists");
-        return;
-      }
-      return this.deps.writeQuestion(clean(draft));
-    }
-    if (type === "essay") return this.deps.saveEssayQuestion(draft, {updatedBy: this.run.access.uid});
-    return this.deps.passages.save(draft);
   }
 }
 export {SubjectAssessmentContentPool};

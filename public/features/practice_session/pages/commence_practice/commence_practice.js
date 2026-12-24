@@ -1,3 +1,4 @@
+import {createQuestionFigure} from "../../../../utils/ui/question_image/question_image.js";
 import {
   answerPracticeQuestion,
   startPracticeSession,
@@ -29,7 +30,6 @@ const resultTimeEl = document.querySelector("#result-time");
 let loadedStudentId = null;
 let activeSession = null;
 let submissionInProgress = false;
-let diagramObjectUrls = [];
 
 function setStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -54,11 +54,6 @@ function formatTimeTaken(secondsValue) {
   }
 
   return `${minutes} min ${remainingSeconds} sec`;
-}
-
-function clearDiagramObjectUrls() {
-  diagramObjectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
-  diagramObjectUrls = [];
 }
 
 function updateSubmitButton() {
@@ -115,30 +110,9 @@ function createOptions(question) {
   return options;
 }
 
-function createDiagram(question, questionNumber) {
-  if (!question.hasDiagram || !question.svg) {
-    return null;
-  }
-
-  const figure = document.createElement("figure");
-  const image = document.createElement("img");
-  const objectUrl = URL.createObjectURL(
-    new Blob([question.svg], { type: "image/svg+xml" })
-  );
-
-  diagramObjectUrls.push(objectUrl);
-  figure.className = "question-diagram";
-  image.src = objectUrl;
-  image.alt = `Diagram for question ${questionNumber}`;
-  figure.append(image);
-
-  return figure;
-}
-
 function renderSession(session) {
   activeSession = session;
   submissionInProgress = false;
-  clearDiagramObjectUrls();
   questionsEl.replaceChildren();
 
   session.questions.forEach((question, index) => {
@@ -146,7 +120,7 @@ function renderSession(session) {
     const item = document.createElement("li");
     const heading = document.createElement("h2");
     const questionText = document.createElement("p");
-    const diagram = createDiagram(question, questionNumber);
+    const diagram = createQuestionFigure(document, question.hasDiagram ? question.image : null);
 
     item.className = "question-item";
     heading.textContent = `Question ${questionNumber}`;
@@ -257,4 +231,3 @@ onStudentAuthStateChanged((authUser) => {
 });
 
 submitButton.addEventListener("click", submitPractice);
-window.addEventListener("beforeunload", clearDiagramObjectUrls);

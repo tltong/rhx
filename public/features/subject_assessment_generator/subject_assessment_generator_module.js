@@ -1,6 +1,7 @@
+import {previewQuestion as draftMcq} from "../question_generator/question_generator_module.js";
+import {listQuestionsByTopic} from "../question/question_module.js";
 import {loadStudentEssayHistory} from "../essay_question_generator/infrastructure/student_essay_history.js?v=20261112-essay-variation-v1";
 /** Administrator demo only. The browser exposes no persisted generation operation. */
-import {DEEPSEEK_REQUEST_PROFILES} from "../../utils/llm/deepseek_util.js?v=20260822-question-temperature";
 import {getFirestoreDb} from "../../utils/firebase/firebase_ops.js";
 import {generateLlmText} from "../../utils/llm/llm_util.js?v=20261015-deepseek-deadline-v1";
 import {getSyllabusById} from "../syllabus/syllabus_module.js?v=20261108-topic-tutor-v1";
@@ -15,8 +16,6 @@ import {createDefaultConfiguration} from "../essay_question_generator/domain/ess
 import {getFillInTheBlanksQuestionGeneratorConfig} from "../fill_in_the_blanks_question_generator/fill_in_the_blanks_question_generator_module.js?v=20261105-chinese-count-v1";
 import {getDefaultLlmPromptConfig} from "../llm_prompt_config/llm_prompt_config_module.js?v=20261104-fill-preassessment-v3";
 import {getTopicDiagramPercentage} from "../diagram_config/diagram_config_module.js?v=20261104-fill-preassessment-v3";
-import {generateLlmPrompt, generateLlmPromptWithDiagram} from "../llm_prompt_generator/llm_prompt_generator_module.js?v=20261104-fill-preassessment-v3";
-import {renderMermaidDiagram} from "../diagram_generator/diagram_generator_module.js?v=20261104-fill-preassessment-v3";
 import {getRandomQuestionSeedEntry, getQuestionSeedEntries, getDefaultQuestionSeedTheme} from "../question_seed_generator/question_seed_generator_module.js?v=20261104-fill-preassessment-v3";
 import {generateImage} from "../image_generation/image_generation_module.js?v=20261021-image-generation-v1";
 
@@ -28,13 +27,11 @@ export function createSubjectAssessmentGenerator({getDb = getFirestoreDb, author
     const repository = new FirestorePassageRepository({getDb});
     return new SubjectAssessmentContentPool(run, {getDb, loadStudentEssayHistory, getQuestionSeedEntries, getDefaultQuestionSeedTheme,
       generateText: (prompt, options) => generateLlmText(prompt, {...options, useDirectFunction: true}),
-      llmProfiles: DEEPSEEK_REQUEST_PROFILES,
-      getDefaultPrompt: getDefaultLlmPromptConfig, getDiagramPercentage: getTopicDiagramPercentage,
-      generatePrompt: generateLlmPrompt, generatePromptWithDiagram: generateLlmPromptWithDiagram, renderDiagram: renderMermaidDiagram,
+      getDefaultPrompt: getDefaultLlmPromptConfig, getDiagramPercentage: getTopicDiagramPercentage, draftMcq, listQuestionsByTopic,
       getRandomQuestionSeedEntry, getEssayConfiguration: async () => await getEssayQuestionGeneratorConfig() || createDefaultConfiguration(),
       getPassageConfiguration: getFillInTheBlanksQuestionGeneratorConfig,
       passages: {list: (...args) => repository.list(...args), get: (...args) => repository.get(...args), summaries: (...args) => repository.summaries(...args), save: noWrite},
-      writeQuestion: noWrite, saveEssayQuestion: noWrite, createEssayPicture: noWrite, createPassagePicture: noWrite,
+      createEssayPicture: noWrite, createPassagePicture: noWrite,
       generateImage, random: Math.random});
   }, ...options} = {}) {
   const engine = new GenerateSubjectAssessment({authorize, loadContext, history, createPool, ...options});

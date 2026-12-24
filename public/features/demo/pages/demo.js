@@ -1,3 +1,4 @@
+import {createQuestionImage} from "../../../utils/ui/question_image/question_image.js";
 import {demo} from "../demo_module.js?v=20261115-demo-v1";
 import {mountFillInTheBlanksPassage} from "../../fill_in_the_blanks_question_generator/components/passage_view.js?v=20261105-chinese-count-v1";
 import {mountNewsQuestions} from "../../student_news/pages/common/news_questions.js?v=20261115-news-student-v1";
@@ -171,10 +172,9 @@ export function mountDemo({root = document, api = demo, pollMs = 2000} = {}) {
       {left: "$$", right: "$$", display: true}, {left: "\\(", right: "\\)", display: false}, {left: "\\[", right: "\\]", display: true},
     ]});
   }
-  function diagram(host, svg) {
-    if (!svg) return;
-    const image = node("img"); image.className = "question-diagram"; image.alt = "Question diagram";
-    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); host.append(image);
+  function diagram(host, question) {
+    const image = createQuestionImage(root.ownerDocument || root, question.image, "question-diagram");
+    if (image) host.append(image);
   }
   function renderQuestions() {
     const host = el("demo-practice-questions"); host.replaceChildren(); fillView?.dispose(); fillView = null;
@@ -182,7 +182,7 @@ export function mountDemo({root = document, api = demo, pollMs = 2000} = {}) {
       const list = node("ol", null, "question-list");
       for (const [index, question] of practice.questions.entries()) {
         const item = node("li", null, "question"), field = node("fieldset"), legend = node("legend", (index + 1) + ". " + question.questionText);
-        field.append(legend); diagram(field, question.svg);
+        field.append(legend); diagram(field, question);
         const choices = node("div", null, "question-options");
         for (const [value, text] of Object.entries(question.options)) {
           const label = node("label"), input = node("input"); input.type = "radio"; input.name = "demo-q-" + index; input.value = value; input.required = true;
@@ -221,7 +221,7 @@ export function mountDemo({root = document, api = demo, pollMs = 2000} = {}) {
       host.append(node("p", result.questionsCorrect + " / " + result.totalQuestions + " correct — " + Math.round(result.score) + "%"));
       for (const [index, item] of result.review.entries()) {
         const review = node("div", null, "answer-review"); review.append(node("h3", (index + 1) + ". " + item.questionText));
-        diagram(review, item.svg);
+        diagram(review, item);
         review.append(node("p", "Your answer: " + item.options[item.selectedOption], item.isCorrect ? "answer-correct" : "answer-incorrect"),
           node("p", "Correct answer: " + item.options[item.correctAnswer]), node("p", item.explanation));
         if (!item.isCorrect && item.tutorEnabled) review.append(button("Review this question", () => openTutor(index)));

@@ -325,3 +325,17 @@ test("generation resolves topic/language overrides before reading level criteria
  await useCase.execute({studentId: "student-1", syllabusId: "syllabus-1", topicId: "topic-1"});
  assert.deepEqual(calls, [{syllabusId: "syllabus-1", topicId: "topic-1", language: "English"}]);
 });
+
+test("prefers supplied visuals and excludes questions from the student's subject assessments", async () => {
+  const inSubjectAssessment = {...question("used-in-assessment", true), sourceId: "tracker:Q001"};
+  const supplied = {...question("supplied", true), sourceId: "tracker:Q002"};
+  const useCase = new GenerateAssessmentPractice(createDependencies({
+    listSubjectAssessmentUsedMcqs: async () => [inSubjectAssessment],
+    listQuestionsByTopic: async (_syllabusId, _topicId, {hasDiagram}) => hasDiagram
+      ? [question("generated-earlier", true), inSubjectAssessment, supplied]
+      : [question("plain-1"), question("plain-2"), question("plain-3")],
+    generateQuestionsWithDiagram: async () => assert.fail("The pool already meets the diagram allocation"),
+  }));
+  const result = await useCase.execute({studentId: "student-1", syllabusId: "syllabus-1", topicId: "topic-1"});
+  assert.deepEqual(result.questionSets.withDiagram.questions.map(item => item.id), ["supplied"]);
+});

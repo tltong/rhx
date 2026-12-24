@@ -1,6 +1,6 @@
 /**
  * getPreAssessmentQuestionById(questionId: string) -> Promise<PreAssessmentQuestion|null>
- * Returns the full question, answers, explanation and SVG using only its ID.
+ * Returns the full question, answers, explanation and PNG image reference using only its ID.
  * Missing IDs return null; duplicate IDs throw with code "ambiguous-question-id".
  */
 const {GetPreAssessmentQuestionById} = require("./application/get_pre_assessment_question_by_id");

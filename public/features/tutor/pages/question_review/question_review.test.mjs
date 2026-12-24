@@ -28,11 +28,14 @@ class Element {
   async click() {if (!this.disabled) return this.listeners.get("click")?.();}
   async submit() {return this.listeners.get("submit")?.({preventDefault() {}});}
 }
+const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
+
 const question = {
   id: "q", language: "English", questionText: "Two triangle angles are 60° and 70°. Find the third.",
   options: {a: "30°", b: "40°", c: "50°", d: "60°"}, correctAnswer: "c",
   explanation: "180° − 60° − 70° = 50°.",
-  hasDiagram: true, svg: '<svg xmlns="http://www.w3.org/2000/svg"><text>A = 60°</text></svg>',
+  hasDiagram: true, image: picture,
 };
 const config = {
   miniQuestionCount: 2,
@@ -71,7 +74,6 @@ function harness(options = {}) {
   let unsubscribed = false;
   const loads = [];
   const checks = [];
-  const revoked = [];
   const navigations = [];
   const errors = [];
   const page = mountQuestionReview({
@@ -85,13 +87,11 @@ function harness(options = {}) {
     },
     onAuthChanged: callback => {authListener = callback; return () => {unsubscribed = true;};},
     navigate: url => navigations.push(url),
-    createDiagramUrl: svg => {assert.equal(svg, question.svg); return "blob:diagram";},
-    revokeDiagramUrl: url => revoked.push(url),
     reportError: details => errors.push(details),
   });
   const authenticate = user => authListener(user);
   const ready = options.noAuth ? Promise.resolve() : authenticate({uid: "student-1"});
-  return {page, ready, get, loads, checks, revoked, navigations, errors, authenticate, get unsubscribed() {return unsubscribed;}};
+  return {page, ready, get, loads, checks, navigations, errors, authenticate, get unsubscribed() {return unsubscribed;}};
 }
 
 test("shows an indeterminate progress bar and the original question while mini questions are pending", async () => {
@@ -102,7 +102,7 @@ test("shows an indeterminate progress bar and the original question while mini q
   await started.promise;
   assert.deepEqual(called, {questionId: "q", language: "English", miniQuestionCount: 2});
   assert.equal(h.get("review-original").hidden, false);
-  assert.equal(h.get("review-diagram").children[0].src, "blob:diagram");
+  assert.equal(h.get("review-diagram").children[0].src, picture.url);
   assert.equal(h.get("review-preparation").hidden, false);
   assert.equal(h.get("review-preparation-message").textContent, "Preparing your guided questions…");
   assert.equal(h.get("review-guidance").attributes.get("aria-busy"), "true");
@@ -428,7 +428,7 @@ test("checking errors and malformed verdicts preserve the answer and allow anoth
   assert.equal(h.get("review-step-explanation").hidden, false);
 });
 
-test("sign-out or disposal ignores late generation results and revokes diagram URLs", async () => {
+test("sign-out or disposal ignores late generation results and clears the diagram", async () => {
   for (const dispose of [false, true]) {
     const waiting = deferred();
     const started = deferred();
@@ -439,7 +439,7 @@ test("sign-out or disposal ignores late generation results and revokes diagram U
     waiting.resolve(miniSet());
     await h.ready;
     assert.equal(h.get("review-answer-form").hidden, true);
-    assert.deepEqual(h.revoked, ["blob:diagram"]);
+    assert.equal(h.get("review-diagram").children.length, 0);
     if (dispose) assert.equal(h.unsubscribed, true);
     else assert.deepEqual(h.navigations, ["/features/student/pages/sign_in/sign_in.html"]);
   }

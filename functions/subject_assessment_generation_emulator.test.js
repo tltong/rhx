@@ -20,14 +20,17 @@ test("student-specific assessment generation, persistence and read-only demos", 
   const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVAAAAABJRU5ErkJggg==";
   let textCalls = 0, previewImages = 0, storedImages = 0;
   const authorize = async () => ({uid: "admin", assertAccess() {}});
-  const deps = {getDb: () => db, llmProfiles: {STANDARD_PRO: {}, DIAGRAM_PRO: {}}, random: () => 0,
+  const deps = {getDb: () => db, random: () => 0,
     getDefaultPrompt: async () => ({id: "default"}), getDiagramPercentage: async () => 0,
-    generatePrompt: async (_config, _syllabus, input) => JSON.stringify({kind: "mcq", input}),
-    generatePromptWithDiagram: async () => {throw new Error("Unexpected diagram");}, renderDiagram: async () => ({svg: "<svg></svg>"}),
+    draftMcq: async (_config, syllabusId, input) => {
+      textCalls++;
+      return {syllabusId, ...input, difficulty: input.difficultyLevel,
+        questionText: "New number task " + textCalls, hasDiagram: false, image: null,
+        options: {a: "1", b: "2", c: "3", d: "4"}, correctAnswer: "b", explanation: "Two is correct."};
+    },
+    listQuestionsByTopic: questions.listQuestionsByTopic,
     generateText: async prompt => {
       textCalls++;
-      if (prompt.startsWith('{"kind":"mcq"')) return {questions: [{questionText: "New number task " + textCalls,
-        topicName: "Numbers", hasDiagram: false, options: {a: "1", b: "2", c: "3", d: "4"}, correctAnswer: "b", answerExplanation: "Two is correct."}]};
       if (prompt.startsWith("Generate one coherent")) return {passageText: "We saw {{q1}} near the {{q2}}.", summary: "New park " + textCalls,
         imagePrompt: "A park", questions: [{questionId: "q1", correctAnswer: "birds"}, {questionId: "q2", correctAnswer: "pond"}]};
       assert.match(prompt, /Required syllabus topic context/);
@@ -39,7 +42,7 @@ test("student-specific assessment generation, persistence and read-only demos", 
       return "A family outing";
     }, getEssayConfiguration: async () => essayConfig,
     saveEssayQuestion: essay.saveEssayQuestion, getPassageConfiguration: async () => fillConfig,
-    passages, writeQuestion: questions.writeQuestion,
+    passages, getQuestion: questions.getQuestion, writeQuestion: questions.writeQuestion,
     generateImage: async () => {previewImages++; return {images: [{mimeType: "image/png", base64: png}]};},
     createEssayPicture: async input => {storedImages++; return {storagePath: `essay-question-images/${input.questionId}.png`, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/example.png"};},
     createPassagePicture: async () => {storedImages++; return {storagePath: "fill-in-the-blanks-images/example.png", url: "https://firebasestorage.googleapis.com/v0/b/demo/o/example.png"};},
@@ -73,7 +76,7 @@ test("student-specific assessment generation, persistence and read-only demos", 
     {topicId: "vocabulary", totalCount: 2, difficultyCounts: {easy: 0, medium: 1, hard: 1}},
   ]});
   const mcq = (id, difficulty) => ({id, syllabusId: "english", topicId: "numbers", language: "English", difficulty, group: "assessment",
-    questionText: "Numbers " + id, hasDiagram: false, svg: "", options: {a: "1", b: "2", c: "3", d: "4"}, correctAnswer: "b", explanation: "Explanation"});
+    questionText: "Numbers " + id, hasDiagram: false, image: null, options: {a: "1", b: "2", c: "3", d: "4"}, correctAnswer: "b", explanation: "Explanation"});
   const essayQuestion = (questionId, difficulty, tagged = true) => ({questionId, level: "primary", standard: 3, language: "English", difficulty,
     ...(tagged ? {syllabusId: "english", topicId: "writing", topicName: "Writing", subject: "English"} : {}),
     questionText: "Writing task " + questionId, seedUsed: "Family", wordCountRequirement: {minWords: null},
@@ -200,7 +203,7 @@ test("student-specific assessment generation, persistence and read-only demos", 
       assert.equal(name, "isCurrentUserSiteAdmin"); return {data: {isAdmin: true, email: admin.email, emailVerified: true}};
     }})};
     const firestore = () => db; firestore.FieldValue = FieldValue;
-    globalThis.firebase = {apps: [], initializeApp: () => app, firestore};
+    globalThis.firebase = {apps: [app], app: () => app, initializeApp: () => app, firestore};
     try {
       const web = await import("../public/features/subject_assessment_generator/subject_assessment_generator_module.js");
       assert.equal(web.generateSubjectAssessment, undefined);

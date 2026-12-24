@@ -128,3 +128,18 @@ test("upgrading essay support preserves the verified source topic", async () => 
   }});
   assert.equal(result.questionId, "own"); assert.equal(criteria.syllabusId, "english"); assert.equal(criteria.topicId, "writing");
 });
+
+test("public MCQ snapshots expose the PNG reference and omit legacy image markup", async () => {
+  const web = await import("../../../public/features/subject_assessment/domain/subject_assessment.js");
+  const image = {storagePath: "mcq-question-images/example.png", url: "https://example.test/visual.png", description: "A number line."};
+  const source = {questionType: "normal", contentSnapshot: {
+    questionText: "Read the number line.", options: {a: "1", b: "2", c: "3", d: "4"},
+    language: "English", hasDiagram: true, image, svg: "<svg/>",
+  }};
+  for (const {publicItem} of [domain, web]) {
+    const {contentSnapshot} = publicItem(source);
+    assert.deepEqual(contentSnapshot.image, image);
+    assert.equal(Object.hasOwn(contentSnapshot, "svg"), false);
+  }
+  assert.equal(source.contentSnapshot.svg, "<svg/>");
+});

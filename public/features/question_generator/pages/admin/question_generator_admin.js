@@ -1,3 +1,4 @@
+import {createQuestionFigure} from "../../../../utils/ui/question_image/question_image.js";
 import {
   generateQuestions,
   generateQuestionsWithDiagram,
@@ -47,7 +48,6 @@ const QUESTION_OPTION_KEYS = Object.freeze(["a", "b", "c", "d"]);
 let syllabuses = [];
 let prompts = [];
 let pageBusy = false;
-let diagramObjectUrls = [];
 
 function setStatus(message, isError = false) {
   statusMessage.textContent = message;
@@ -279,8 +279,6 @@ function displaySelectedSyllabus() {
 }
 
 function clearResults() {
-  diagramObjectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
-  diagramObjectUrls = [];
   prompts = [];
   resultsSection.hidden = true;
   promptsSection.hidden = true;
@@ -323,8 +321,6 @@ function createBadge(text) {
 }
 
 function renderQuestions(questions = []) {
-  diagramObjectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
-  diagramObjectUrls = [];
   questionsContainer.replaceChildren();
   questionsSection.hidden = questions.length === 0;
 
@@ -379,20 +375,8 @@ function renderQuestions(questions = []) {
     explanation.append(explanationSummary, explanationText);
     item.append(heading);
 
-    if (question.hasDiagram && question.svg) {
-      const diagram = document.createElement("figure");
-      const diagramImage = document.createElement("img");
-      const objectUrl = URL.createObjectURL(
-        new Blob([question.svg], { type: "image/svg+xml" })
-      );
-
-      diagramObjectUrls.push(objectUrl);
-      diagram.className = "question-diagram";
-      diagramImage.src = objectUrl;
-      diagramImage.alt = `Diagram for question ${questionIndex + 1}`;
-      diagram.append(diagramImage);
-      item.append(diagram);
-    }
+    const figure = createQuestionFigure(document, question.hasDiagram ? question.image : null);
+    if (figure) item.append(figure);
 
     item.append(questionText, optionsList, explanation);
     questionsContainer.append(item);

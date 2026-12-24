@@ -3,7 +3,7 @@
  *
  * getTutorQuestionById(questionId) -> Promise<Question|PreAssessmentQuestion|null>
  * Resolves the full original question from either question feature, including
- * answers, explanation and SVG. IDs found in both sources are rejected.
+ * answers, explanation and image. IDs found in both sources are rejected.
  *
  * getTutorConfig() -> Promise<TutorConfig|null>
  * Returns null when unsaved; reads never create configuration.

@@ -8,7 +8,7 @@ const subjectAssessmentSchema = {
   subcollections: {
     items: {documentId: "{position}", fields: {position: "integer", topicId: "string", topicName: "string",
       questionType: "normal|essay|fillInTheBlanks", difficulty: "easy|medium|hard", sourceKey: "SHA-256 content identity",
-      sourceReference: "pool document path", source: "reused|generated", contentSnapshot: "immutable public content; one question or whole passage"}},
+      sourceReference: "pool document path", source: "reused|generated", contentSnapshot: "immutable public content; visual MCQs store an image with storagePath, url and description"}},
     private: {documentId: "{position}", fields: {marking: "protected MCQ answer/explanation or passage model answers"}},
   },
 };

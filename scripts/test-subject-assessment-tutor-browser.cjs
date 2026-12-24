@@ -11,7 +11,9 @@ assert.match(origin, /^http:\/\/(127\.0\.0\.1|localhost):\d+$/);
     const errors = [], writes = [], modelCalls = [], operations = [], docs = new Map(); let enabled = true, published = true, poolReads = 0;
     page.on("pageerror", error => errors.push(error.message));
     docs.set("tutor/config", {miniQuestionCount: 2, promptInstructions: "One short step at a time.", correctAnswerMessage: {English: "Good thinking!"}, incorrectAnswerMessage: {English: "Have another go."}, updatedAt: new Date().toISOString(), updatedBy: "admin"});
-    const content = {language: "English", questionText: "Frozen original question", options: {a: "One", b: "Two", c: "Three", d: "Four"}, hasDiagram: true, svg: '<svg xmlns="http://www.w3.org/2000/svg"><text>A = 60°</text></svg>'};
+    const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+    const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
+    const content = {language: "English", questionText: "Frozen original question", options: {a: "One", b: "Two", c: "Three", d: "Four"}, hasDiagram: true, image: picture};
     const items = [1, 2, 3, 4, 5, 6].map(position => ({position, topicId: "reading", topicName: "Reading", questionType: position === 5 ? "essay" : position === 6 ? "fillInTheBlanks" : "normal", difficulty: "medium", tutorEnabled: position < 3,
       tutorQuestionId: "assessment-frozen-" + position, contentSnapshot: position === 6 ? {language: "English", passageText: "A {{q1}}.", questions: [{questionId: "q1", position: 1, requiredWordCount: 1}]} : content}));
     const answers = items.map(item => ({position: item.position, questionType: item.questionType,
@@ -63,6 +65,8 @@ assert.match(origin, /^http:\/\/(127\.0\.0\.1|localhost):\d+$/);
       if (url.pathname.endsWith("/pre_assessment_question_module.js")) return js('export const getPreAssessmentQuestionById=async()=>null;');
       if (url.pathname.endsWith("/syllabus/syllabus_module.js")) return js('export const isTopicTutorEnabled=()=>window.__isTutorEnabled();');
       if (url.pathname.endsWith("/llm_util.js")) return js('export const generateLlmText=(prompt,options)=>window.__generate(prompt,options);');
+      if (request.url() === picture.url) return request.respond({status: 200, contentType: "image/png",
+        body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVAAAAABJRU5ErkJggg==", "base64")});
       if (url.origin !== origin && !url.protocol.startsWith("blob")) return request.abort();
       request.continue();
     });
@@ -75,7 +79,7 @@ assert.match(origin, /^http:\/\/(127\.0\.0\.1|localhost):\d+$/);
     await page.waitForFunction(() => document.querySelector("#review-step").textContent === "Step 1 of 2" || !document.querySelector("#review-load-error").hidden);
     assert.equal(await page.$eval("#review-step", el => el.textContent), "Step 1 of 2", JSON.stringify({errors, message: await page.$eval("#review-error-message", el => el.textContent)}));
     assert.equal(await page.$eval("#review-question-text", el => el.textContent), content.questionText);
-    assert.equal(await page.$eval("#review-diagram img", el => el.src.startsWith("blob:")), true);
+    assert.equal(await page.$eval("#review-diagram img", el => el.src), picture.url);
     await page.type("#review-answer", "wrong"); await page.click("#check-review-answer");
     await page.waitForFunction(() => document.querySelector("#review-feedback").textContent.includes("Have another go."));
     await page.click("#next-review-question");

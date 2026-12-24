@@ -5,6 +5,7 @@
  * addSiteAdminEmail(email: string) -> Promise<string>
  * removeSiteAdminEmail(email: string) -> Promise<string>
  * isSiteAdmin(email: string) -> Promise<boolean>
+ * requireVerifiedSiteAdministrator(uid: string) -> Promise<{uid: string}>
  */
 const {
   AddSiteAdminEmail,
@@ -21,6 +22,9 @@ const {
 const {
   FirestoreSiteAdminRepository,
 } = require("./infrastructure/firestore_site_admin_repository");
+
+const {getFirebaseAuthUser} = require("../../utils/firebase/firebase_auth");
+const {RequireVerifiedSiteAdministrator} = require("./application/require_verified_site_administrator");
 
 const siteAdminRepository = new FirestoreSiteAdminRepository();
 const addSiteAdminEmailUseCase = new AddSiteAdminEmail(siteAdminRepository);
@@ -48,7 +52,11 @@ async function isSiteAdmin(email) {
   return isSiteAdminUseCase.execute(email);
 }
 
+const verifiedAdministrator = new RequireVerifiedSiteAdministrator({getUser: getFirebaseAuthUser, isSiteAdmin});
+const requireVerifiedSiteAdministrator = uid => verifiedAdministrator.execute(uid);
+
 module.exports = {
+  requireVerifiedSiteAdministrator,
   listSiteAdminEmails,
   addSiteAdminEmail,
   removeSiteAdminEmail,

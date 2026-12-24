@@ -1,3 +1,4 @@
+import {normalizeQuestionImage} from "../../../utils/question_image.js";
 import {
   practiceTypes
 } from "../../../config/firebase/practice_schema.js?v=20260730-pre-assessment-question";
@@ -87,7 +88,7 @@ export function normalizePreAssessmentQuestionGroup(
  * @property {string} [group]
  * @property {string} [explanation]
  * @property {boolean} [hasDiagram]
- * @property {string} [svg]
+ * @property {Object} [image]
  * @property {string} difficulty
  * @property {string} language
  * @property {string} [specialInstruction]
@@ -105,7 +106,7 @@ export class PreAssessmentQuestion {
     group = practiceTypes.PRE_ASSESSMENT,
     explanation = "",
     hasDiagram = false,
-    svg = "",
+    image = null,
     difficulty,
     language,
     specialInstruction = ""
@@ -122,7 +123,7 @@ export class PreAssessmentQuestion {
     this.group = normalizePreAssessmentQuestionGroup(group);
     this.explanation = optionalText(explanation);
     this.hasDiagram = normalizeHasDiagram(hasDiagram);
-    this.svg = this.hasDiagram ? requireText(svg, "svg") : "";
+    this.image = normalizeQuestionImage(image, this.hasDiagram);
     this.difficulty = requireText(difficulty, "difficulty");
     this.language = requireText(language, "language");
     this.specialInstruction = optionalText(specialInstruction);

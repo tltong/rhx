@@ -10,7 +10,7 @@ const {
   attachPromptContext,
   copyLlmOptions,
   isRetryableGenerationError,
-  renderQuestionDiagrams,
+  attachQuestionImages,
   requireIdentifier,
 } = require("./generation_support");
 
@@ -36,7 +36,7 @@ class GenerateQuestions {
     generateLlmText,
     getSyllabusById,
     writeQuestions,
-    renderMermaidDiagram = null,
+    createPicture = null,
     hasDiagram = false,
     llmOptions = {},
   }) {
@@ -44,12 +44,12 @@ class GenerateQuestions {
     this.generateLlmText = generateLlmText;
     this.getSyllabusById = getSyllabusById;
     this.writeQuestions = writeQuestions;
-    this.renderMermaidDiagram = renderMermaidDiagram;
+    this.createPicture = createPicture;
     this.hasDiagram = hasDiagram === true;
     this.llmOptions = copyLlmOptions(llmOptions);
 
-    if (this.hasDiagram && typeof renderMermaidDiagram !== "function") {
-      throw new Error("renderMermaidDiagram is required.");
+    if (this.hasDiagram && typeof createPicture !== "function") {
+      throw new Error("createPicture is required.");
     }
   }
 
@@ -88,20 +88,11 @@ class GenerateQuestions {
         questionOffset,
       });
 
-      const renderedQuestions = this.hasDiagram
-        ? await renderQuestionDiagrams(
-          questionInputs,
-          this.renderMermaidDiagram,
-          this.llmOptions,
-        )
-        : questionInputs;
-
-      appendGeneratedQuestionTexts(
-        generationInput.avoidQuestionTexts,
-        renderedQuestions,
-      );
-
-      return renderedQuestions;
+      if (questionInputs.some(question => question.hasDiagram !== this.hasDiagram)) {
+        throw new Error("The LLM returned questions with the wrong diagram setting.");
+      }
+      appendGeneratedQuestionTexts(generationInput.avoidQuestionTexts, questionInputs);
+      return questionInputs;
     } catch (error) {
       if (retryAttempt === 0 && isRetryableGenerationError(error)) {
         return this.generateBatch({
@@ -182,7 +173,7 @@ class GenerateQuestions {
 
       return {
         prompts,
-        questions: await this.writeQuestions(questionInputs),
+        questions: await this.writeQuestions(await attachQuestionImages(questionInputs, this.createPicture)),
       };
     } catch (error) {
       throw attachPromptContext(error, prompts);

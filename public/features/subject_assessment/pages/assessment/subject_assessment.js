@@ -1,3 +1,4 @@
+import {createQuestionImage} from "../../../../utils/ui/question_image/question_image.js";
 import * as api from "../../subject_assessment_module.js?v=20261109-assessment-tutor-v1";
 import {getFirebaseAuth} from "../../../../utils/firebase/firebase_auth.js";
 import {mountFillInTheBlanksPassage} from "../../../fill_in_the_blanks_question_generator/components/passage_view.js?v=20261108-assessment-results-v1";
@@ -23,10 +24,8 @@ function disposeViews() {for (const dispose of disposers) dispose(); disposers =
 function image(content, root) {
   const picture = content.support?.picture?.url;
   if (picture && /^https:\/\//.test(picture)) {const img = node("img", undefined, "question-image"); img.src = picture; img.alt = "Supporting illustration"; root.append(img);}
-  if (content.svg) {
-    const address = URL.createObjectURL(new Blob([content.svg], {type: "image/svg+xml"})), img = node("img", undefined, "question-image");
-    img.src = address; img.alt = "Question diagram"; root.append(img); disposers.push(() => URL.revokeObjectURL(address));
-  }
+  const questionImage = createQuestionImage(document, content.image, "question-image");
+  if (questionImage) root.append(questionImage);
 }
 function renderItems() {
   disposeViews(); const root = $("assessment-items"); root.replaceChildren();

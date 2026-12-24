@@ -1,3 +1,4 @@
+const {normalizeQuestionImage} = require("../../../utils/question_image");
 const QUESTION_OPTION_KEYS = Object.freeze(["a", "b", "c", "d"]);
 
 function requireIdentifier(value, fieldName) {
@@ -64,7 +65,7 @@ class PracticeSessionQuestion {
     questionText,
     options,
     hasDiagram = false,
-    svg = "",
+    image = null,
     difficulty,
     language,
   } = {}) {
@@ -79,7 +80,7 @@ class PracticeSessionQuestion {
     }
 
     this.hasDiagram = hasDiagram;
-    this.svg = hasDiagram ? requireText(svg, "question.svg") : "";
+    this.image = normalizeQuestionImage(image, hasDiagram);
     this.difficulty = requireText(difficulty, "question.difficulty");
     this.language = requireText(language, "question.language");
 

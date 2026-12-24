@@ -13,6 +13,6 @@ async function tutorQuestion(assessment, item, marked, enabled) {
   return {id: await tutorQuestionId(assessment.assessmentId, item.position), syllabusId: assessment.syllabusId, topicId: item.topicId,
     questionText: content.questionText, options: content.options, correctAnswer: marked.answer.correctAnswer,
     explanation: marked.answer.explanation || "", language: assessment.language, difficulty: item.difficulty,
-    specialInstruction: content.specialInstruction || "", hasDiagram: !!content.hasDiagram, svg: content.svg || "", tutorEnabled: enabled === true};
+    specialInstruction: content.specialInstruction || "", hasDiagram: !!content.hasDiagram, image: content.image || null, tutorEnabled: enabled === true};
 }
 module.exports = {tutorInput, eligibleTutorItem, tutorQuestionId, tutorQuestion};

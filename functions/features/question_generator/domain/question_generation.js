@@ -1,6 +1,4 @@
-const {
-  llmQuestionResponseFields,
-} = require("../../llm_prompt_generator/domain/llm_prompt_generator");
+const {llmQuestionResponseFields} = require("../../../utils/llm/mcq_response_fields");
 const {
   practiceTypes,
 } = require("../../../schema/practice_schema");
@@ -180,10 +178,10 @@ function toQuestionInput({
     throw new Error(`Question ${questionNumber} has an invalid diagram setting.`);
   }
 
-  const mermaidCode = hasDiagram
+  const imageDescription = hasDiagram
     ? requireText(
-      generatedQuestion[fields.diagram]?.[fields.mermaidCode],
-      `Question ${questionNumber} Mermaid code`,
+      generatedQuestion[fields.diagram]?.[fields.description],
+      `Question ${questionNumber} image description`,
     )
     : null;
 
@@ -203,7 +201,7 @@ function toQuestionInput({
       `Question ${questionNumber} answerExplanation`,
     ),
     hasDiagram,
-    ...(mermaidCode ? { mermaidCode } : {}),
+    ...(imageDescription ? { imageDescription } : {}),
     difficulty: requireText(
       difficultyLevel || generationInput.difficultyLevel,
       "Difficulty level",

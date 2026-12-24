@@ -1,6 +1,10 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
+const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
+
+
 const {
   practiceTypes,
 } = require("../../../schema/practice_schema");
@@ -23,7 +27,7 @@ function questionInput(overrides = {}) {
     group: practiceTypes.ASSESSMENT,
     explanation: "One plus one equals two.",
     hasDiagram: false,
-    svg: "",
+    image: null,
     difficulty: "Easy",
     language: "English",
     specialInstruction: "",
@@ -78,7 +82,7 @@ test("save updates an existing question in its resolved branch", async () => {
     id: "question-2",
     language: "Chinese",
     hasDiagram: true,
-    svg: "<svg></svg>",
+    image: picture,
   }));
 
   assert.ok(writes.some(([collectionPath, documentId, data, options]) => (
@@ -97,7 +101,7 @@ test("getById derives a dynamic language ID and diagram branch", async () => {
     id: "question-2",
     language: "Bahasa Melayu",
     hasDiagram: true,
-    svg: "<svg></svg>",
+    image: picture,
   });
   const repository = new FirestoreQuestionRepository({
     readDocument: async (collectionPath, documentId) => {

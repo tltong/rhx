@@ -202,7 +202,6 @@ export class GenerateAssessmentPractice {
     const practices = await Promise.all(
       practiceIds.map((practiceId) => this.getPracticeById(practiceId))
     );
-    const questionReferences = [];
     const referenceKeys = new Set();
 
     practices.forEach((practice) => {
@@ -228,27 +227,11 @@ export class GenerateAssessmentPractice {
           "practice question"
         );
 
-        if (!referenceKeys.has(key)) {
-          referenceKeys.add(key);
-          questionReferences.push(toQuestionReference(
-            questionReference,
-            "practice question"
-          ));
-        }
+        referenceKeys.add(key);
       });
     });
 
-    if (questionReferences.length === 0) {
-      return new Set();
-    }
-
-    const usedQuestions = await this.getQuestionsForPractice(
-      questionReferences
-    );
-
-    return new Set(usedQuestions.map((question, index) => (
-      getQuestionReferenceKey(question, `used question ${index + 1}`)
-    )));
+    return referenceKeys;
   }
 
   async loadPreviousPracticeQuestionTexts({
@@ -371,6 +354,7 @@ export class GenerateAssessmentPractice {
         .filter((question, index) => !usedQuestionKeys.has(
           getQuestionReferenceKey(question, `candidate question ${index + 1}`)
         ))
+        .sort((first, second) => Number(Boolean(second.sourceId)) - Number(Boolean(first.sourceId)))
         .slice(0, numberOfQuestions)
     );
 
@@ -424,7 +408,7 @@ export class GenerateAssessmentPractice {
           language,
           group: this.assessmentPracticeType,
           topicId,
-          avoidQuestionTexts
+          avoidQuestionTexts: [...avoidQuestionTexts, ...reusedQuestions.map(question => question.questionText)]
         }
       ),
       "Question generation result"

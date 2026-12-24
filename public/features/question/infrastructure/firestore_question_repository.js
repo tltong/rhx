@@ -131,7 +131,15 @@ function toQuestion(data, questionRoute) {
     return null;
   }
 
-  const question = new Question({
+  if (
+    toQuestionLanguageDocumentId(data.language) !== toQuestionLanguageDocumentId(questionRoute.language)
+    || (data.hasDiagram === true) !== questionRoute.hasDiagram
+  ) {
+    throw new Error(`Question ${data.id} does not match its language/diagram path.`);
+  }
+  if (questionRoute.hasDiagram && !data.image) return null;
+
+  return new Question({
     id: data.id,
     syllabusId: questionRoute.syllabusId,
     topicId: questionRoute.topicId,
@@ -141,23 +149,14 @@ function toQuestion(data, questionRoute) {
     group: data.group,
     explanation: data.explanation || "",
     hasDiagram: data.hasDiagram === true,
-    svg: data.svg || "",
+    image: data.image || null,
+    sourceId: data.sourceId,
     difficulty: data.difficulty,
     language: data.language,
     specialInstruction: data.specialInstruction || ""
   });
 
-  if (
-    toQuestionLanguageDocumentId(question.language)
-      !== toQuestionLanguageDocumentId(questionRoute.language)
-    || question.hasDiagram !== questionRoute.hasDiagram
-  ) {
-    throw new Error(
-      `Question ${question.id} does not match its language/diagram path.`
-    );
-  }
 
-  return question;
 }
 
 // Discover the existing hierarchy without loading every question's content.
@@ -203,7 +202,8 @@ function toQuestionRecord(question) {
     correctAnswer: question.correctAnswer,
     group: question.group,
     hasDiagram: question.hasDiagram,
-    svg: question.svg,
+    image: question.image,
+    ...(question.sourceId ? {sourceId: question.sourceId} : {}),
     explanation: question.explanation,
     difficulty: question.difficulty,
     specialInstruction: question.specialInstruction,
@@ -412,13 +412,14 @@ export class FirestoreQuestionRepository extends QuestionRepository {
           ? collection
           : collection.where("group", "==", group);
 
-        return limit === null || difficulty !== null
+        return limit === null || difficulty !== null || hasDiagram
           ? query
           : query.limit(limit);
       }
     );
 
     const matchingQuestions = questions
+      .filter(question => !question.hasDiagram || question.image)
       .map((question) => toQuestion(
         question,
         {

@@ -36,3 +36,14 @@ test("worker ignores deletes, running updates and duplicate deliveries", async (
   await processDemoPractice({data: {before: data({}), after: data({status: "queued", requestSequence: 1})}, params: {sessionId: "run", attemptId: "practice"}}, {getFeature});
   assert.equal(calls, 1);
 });
+
+test("public MCQ results omit legacy image markup", () => {
+  const image = {storagePath: "mcq-question-images/example.png", url: "https://example.test/visual.png", description: "A number line."};
+  const storedReview = {questionId: "q", correctAnswer: "a", isCorrect: true, image, svg: "<svg/>"};
+  const attempt = {practiceType: "normal", result: {score: 100, review: [storedReview]}};
+  const {result} = d.publicAttempt(attempt);
+  assert.equal(result.score, 100);
+  assert.deepEqual(result.review[0].image, image);
+  assert.equal(Object.hasOwn(result.review[0], "svg"), false);
+  assert.equal(storedReview.svg, "<svg/>");
+});

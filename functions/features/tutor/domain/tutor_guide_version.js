@@ -4,7 +4,9 @@ const {TUTOR_LLM_PROMPT_TEMPLATE} = require("../config/tutor_prompt_template");
 function tutorQuestionData(question) {
   const correctAnswerText = question.options?.[question.correctAnswer];
   if (typeof correctAnswerText !== "string" || !correctAnswerText.trim()) throw new Error("Original question must have a valid correct answer.");
-  if (question.hasDiagram && (typeof question.svg !== "string" || !question.svg.trim())) throw new Error("Original diagram question must include SVG.");
+  const imageDescription = question.image?.description ?? question.imageDescription;
+  const imagePath = question.image?.storagePath ?? question.imagePath;
+  if (question.hasDiagram && !imageDescription?.trim()) throw new Error("Original diagram question must include an image description.");
   return {
     questionText: question.questionText,
     options: Object.fromEntries(["a", "b", "c", "d"].map(key => [key, question.options[key]])),
@@ -12,7 +14,7 @@ function tutorQuestionData(question) {
     explanation: question.explanation || "", language: question.language?.trim() || "",
     difficulty: String(question.difficulty || "").trim().toLowerCase(),
     specialInstruction: question.specialInstruction || "", hasDiagram: !!question.hasDiagram,
-    svg: question.hasDiagram ? question.svg : "",
+    ...(question.hasDiagram ? {imageDescription, imagePath} : {}),
   };
 }
 

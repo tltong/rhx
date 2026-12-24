@@ -35,12 +35,10 @@
  * loadQuestionGeneratorOptions()
  *   Output: Promise<{promptConfigs: Object[], syllabuses: Object[]}>.
  *
- * Generation runs in batches of at most five. Diagram questions are rendered
- * to sanitized SVG on the server before all generated questions are stored.
+ * Generation runs in batches of at most five. The server generates and verifies PNG images before storing new questions.
  */
-const {
-  renderMermaidDiagram,
-} = require("../diagram_generator/diagram_generator_module");
+const {createMcqPictureService, validatePng} = require("./infrastructure/mcq_picture_service");
+const {requireVerifiedSiteAdministrator} = require("../site_admin/site_admin_module");
 const {
   generateLlmPrompt,
   generateLlmPromptFromPlan,
@@ -58,7 +56,6 @@ const {
   writeQuestions,
 } = require("../question/question_module");
 const {
-  DEEPSEEK_REQUEST_PROFILES,
   generateLlmText,
 } = require("../../utils/llm/llm_ops");
 const {
@@ -79,29 +76,31 @@ const writerUseCase = new WriteGeneratedQuestions({
   [practiceTypes.PRE_ASSESSMENT]: writePreAssessmentQuestions,
 });
 const writeGeneratedQuestions = (inputs) => writerUseCase.execute(inputs);
+const pictures = createMcqPictureService();
+const openAi = {provider: "openai", timeoutMs: 80000};
 const generateQuestionsUseCase = new GenerateQuestions({
   generatePrompt: generateLlmPrompt,
   generateLlmText,
   getSyllabusById,
   writeQuestions: writeGeneratedQuestions,
-  llmOptions: DEEPSEEK_REQUEST_PROFILES.STANDARD_PRO,
+  llmOptions: openAi,
 });
 const generateQuestionsWithDiagramUseCase = new GenerateQuestions({
   generatePrompt: generateLlmPromptWithDiagram,
   generateLlmText,
   getSyllabusById,
   writeQuestions: writeGeneratedQuestions,
-  renderMermaidDiagram,
+  createPicture: pictures.create,
   hasDiagram: true,
-  llmOptions: DEEPSEEK_REQUEST_PROFILES.DIAGRAM_PRO,
+  llmOptions: openAi,
 });
 const generatePlannedQuestionsUseCase = new GeneratePlannedQuestions({
   generatePrompt: generateLlmPromptFromPlan,
   generateLlmText,
   getSyllabusById,
   writeQuestions: writeGeneratedQuestions,
-  renderMermaidDiagram,
-  llmOptions: DEEPSEEK_REQUEST_PROFILES.DIAGRAM_PRO,
+  createPicture: pictures.create,
+  llmOptions: openAi,
 });
 const loadOptionsUseCase = new LoadQuestionGeneratorOptions(
   loadLlmPromptGeneratorOptions,
@@ -135,8 +134,42 @@ async function loadQuestionGeneratorOptions() {
   return loadOptionsUseCase.execute();
 }
 
+async function draftQuestion(configId, syllabusId, input, {hasDiagram = false, previewOnly = false} = {}) {
+  const generator = new GenerateQuestions({
+    generatePrompt: hasDiagram ? generateLlmPromptWithDiagram : generateLlmPrompt,
+    generateLlmText,
+    getSyllabusById,
+    writeQuestions: async questions => questions,
+    createPicture: question => pictures.create(question, {previewOnly}),
+    hasDiagram,
+    llmOptions: openAi,
+  });
+  const result = await generator.execute(configId, syllabusId, {...input, numberOfQuestions: 1});
+  return result.questions[0];
+}
+
+async function generateAdminMcq(input, context) {
+  await requireVerifiedSiteAdministrator(context?.updatedBy);
+  const {mode, configId, syllabusId, generationInput} = input || {};
+  if (!generationInput || typeof generationInput !== "object" || Array.isArray(generationInput)) {
+    throw Object.assign(new Error("Provide a question generation request."), {code: "invalid-argument"});
+  }
+  const argumentsForGeneration = [configId, syllabusId, generationInput];
+  switch (mode) {
+    case "text": return generateQuestions(...argumentsForGeneration);
+    case "image": return generateQuestionsWithDiagram(...argumentsForGeneration);
+    case "planned": return generatePlannedQuestions(...argumentsForGeneration);
+    case "preview": return draftQuestion(...argumentsForGeneration, {hasDiagram: input.hasDiagram === true, previewOnly: true});
+    default: throw Object.assign(new Error("Choose a question generation mode."), {code: "invalid-argument"});
+  }
+}
+
 module.exports = {
   generatePlannedQuestions,
+  generateAdminMcq,
+  draftQuestion,
+  uploadQuestionPng: pictures.upload,
+  validateQuestionPng: validatePng,
   generateQuestions,
   generateQuestionsWithDiagram,
   loadQuestionGeneratorOptions,

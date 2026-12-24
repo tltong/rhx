@@ -66,13 +66,16 @@ function configuration(changes = {}) {
     ...changes,
   };
 }
+const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+const picture = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath) + "?alt=media&token=test", description: "Angle A = 60°"};
+
 function question(changes = {}) {
   return {
     id: "q", syllabusId: "math", topicId: "geometry", language: "English",
     questionText: "What is the missing angle?",
     options: {a: "30°", b: "45°", c: "60°", d: "90°"}, correctAnswer: "c",
     explanation: "Angles in a triangle add to 180°.", hasDiagram: true,
-    svg: '<svg xmlns="http://www.w3.org/2000/svg"><text x="10" y="20">A = 60°</text><path d="M0 0L30 40L60 0Z"/></svg>',
+    image: picture,
     difficulty: "Medium", group: "assessment", specialInstruction: "Use degrees.",
     ...changes,
   };
@@ -247,8 +250,8 @@ for (const [layer, Generate, buildPrompt] of [
         const data = sourceQuestionData(prompt);
         assert.equal(data.correctAnswer, "c");
         assert.equal(data.correctAnswerText, "60°");
-        assert.equal(data.svg, question().svg);
-        assert.ok(prompt.includes("interpret the supplied SVG markup directly"));
+        assert.equal(data.imageDescription, question().image.description);
+        assert.ok(prompt.includes("use the supplied image description"));
         return generatedResponse;
       },
       repository: {save: async (data, {beforeWrite}) => {
@@ -273,13 +276,13 @@ for (const [layer, Generate, buildPrompt] of [
   test(layer + ": template replacement preserves literal dollar signs and nested placeholders", () => {
     const input = question({
       questionText: "Find $& and {{miniQuestionCount}}.",
-      svg: "<svg><text>{{language}} $& $1</text></svg>",
+      image: {...picture, description: "{{language}} $& $1"},
     });
     const prompt = buildPrompt({
       question: input, language: "English",
       configuration: configuration({promptInstructions: "Keep $& $1 {{questionDataJson}} literal."}),
     });
-    assert.deepEqual(sourceQuestionData(prompt).svg, input.svg);
+    assert.deepEqual(sourceQuestionData(prompt).imageDescription, input.image.description);
     assert.equal(sourceQuestionData(prompt).questionText, input.questionText);
     assert.ok(prompt.includes("Keep $& $1 {{questionDataJson}} literal."));
   });
@@ -333,13 +336,13 @@ for (const [layer, Generate, buildPrompt] of [
 }
 
 for (const [layer, api] of [["backend", backend], ["web", web]]) {
-  test(layer + ": pre-assessment ID lookup returns complete answers and SVG across topic branches", async () => {
+  test(layer + ": pre-assessment ID lookup returns complete answers and image across topic branches", async () => {
     const getPreQuestion = layer === "backend" ? backendGetPreAssessmentQuestionById : webGetPreAssessmentQuestionById;
     seedPreAssessmentQuestion("other", {syllabusId: "science", topicId: "plants"});
     const path = seedPreAssessmentQuestion("pre-q", {language: "中文"});
     const loaded = await getPreQuestion(" pre-q ");
     assert.deepEqual({...loaded}, {...documents.get(path), id: "pre-q"});
-    assert.equal(loaded.svg, question().svg);
+    assert.deepEqual(loaded.image, question().image);
     assert.equal(await getPreQuestion("missing"), null);
     assert.equal(writes.length, 0);
   });
@@ -364,7 +367,7 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
     assert.deepEqual({...await api.getTutorQuestionById("pre-q")}, {...documents.get(path), id: "pre-q"});
     const set = await api.getTutorMiniQuestionSet({questionId: "pre-q", language: "English"});
     assert.equal(set.questionId, "pre-q");
-    assert.equal(sourceQuestionData(llmCalls[0].prompt).svg, question().svg);
+    assert.equal(sourceQuestionData(llmCalls[0].prompt).imageDescription, question().image.description);
     assert.equal(sourceQuestionData(llmCalls[0].prompt).correctAnswerText, "60°");
     assert.equal(writes.length, 1);
     assert.equal(writes[0].path, await sharedPath({questionId: "pre-q", language: "English"}));
@@ -512,8 +515,8 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
   });
 
   test(layer + ": feature generation stores and returns answers, explanations and server metadata", async () => {
-    const svg = question().svg + "<!--" + "diagram detail ".repeat(1000) + "-->";
-    seedQuestion("q", {svg});
+    const image = {...picture, description: picture.description + " " + "diagram detail ".repeat(100).trim()};
+    seedQuestion("q", {image});
     documents.set("tutor/config", configuration({miniQuestionCount: 6}));
     const input = {
       questionId: "q", language: "English", studentId: "discard",
@@ -529,9 +532,9 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
     assert.ok(saved.miniQuestions.every(q => q.answerExplanation.length > 0));
     assert.ok(Object.isFrozen(saved));
     assert.equal(llmCalls.length, 1);
-    assert.equal(sourceQuestionData(llmCalls[0].prompt).svg, svg);
+    assert.equal(sourceQuestionData(llmCalls[0].prompt).imageDescription, image.description);
     assert.equal(writes.length, 1);
-    assert.equal(writes[0].path, await sharedPath({questionId: "q", language: "English", miniQuestionCount: 6}, question({svg})));
+    assert.equal(writes[0].path, await sharedPath({questionId: "q", language: "English", miniQuestionCount: 6}, question({image})));
     assert.equal(writes[0].options.merge, false);
     assert.deepEqual(Object.keys(documents.get(writes[0].path)).sort(), [
       "configUpdatedAt", "generatedAt", "language", "miniQuestionCount", "miniQuestions", "questionId",
@@ -758,7 +761,7 @@ test("web generation and answer checking bypass Hosting through the existing Dee
     if (requests === 1) {
       assert.equal(body.maxTokens, 8192);
       assert.equal(sourceQuestionData(body.prompt).correctAnswerText, "60°");
-      assert.equal(sourceQuestionData(body.prompt).svg, question().svg);
+      assert.equal(sourceQuestionData(body.prompt).imageDescription, question().image.description);
       return {ok: true, status: 200, text: async () => JSON.stringify({json: response()})};
     }
     assert.equal(body.maxTokens, 512);
@@ -829,7 +832,7 @@ for (const [layer, feature] of [["backend", backend], ["web", web]]) {
     assert.equal(first.miniQuestionCount, 2);
     assert.equal(llmCalls.length, 1);
     assert.equal(sourceQuestionData(llmCalls[0].prompt).questionText, frozen.questionText);
-    assert.equal(sourceQuestionData(llmCalls[0].prompt).svg, frozen.svg);
+    assert.equal(sourceQuestionData(llmCalls[0].prompt).imageDescription, frozen.image.description);
     assert.match(llmCalls[0].prompt, /Lead the student one step at a time/);
     if (layer === "web") assert.equal(llmCalls[0].options.useDirectFunction, true);
     await review.getTutorMiniQuestionSet(reference);
@@ -914,7 +917,7 @@ for (const [layer, feature] of [["backend", backend], ["web", web]]) {
       createReview: feature.createTutorReviewForQuestion,
       getQuestion: async () => ({...question({id: "frozen-original"}), tutorEnabled: true}),
     });
-    seedQuestion("q", {svg: question().svg + "<!--changed diagram-->"});
+    seedQuestion("q", {image: {...picture, description: picture.description + " Updated."}});
     const changed = await feature.getTutorMiniQuestionSet(reference);
     assert.notEqual(changed.guideId, original.guideId);
     const before = llmCalls.length;
@@ -939,7 +942,7 @@ test("backend and browser agree on content versions, canonical defaults and ever
   const original = await webGuideId(question(), configuration());
   assert.equal(original, await backendGuideId(question(), configuration()));
   assert.equal(original, await webGuideId(question({id: "other", syllabusId: "other", topicId: "other", difficulty: "medium", options: {d: "90°", c: "60°", b: "45°", a: "30°"}}), configuration()));
-  for (const changes of [{questionText: "Changed text"}, {correctAnswer: "a"}, {options: {...question().options, a: "31°"}}, {svg: question().svg + "<!--different-->"},
+  for (const changes of [{questionText: "Changed text"}, {correctAnswer: "a"}, {options: {...question().options, a: "31°"}}, {image: {...picture, description: picture.description + " Different."}},
     {language: "中文"}, {difficulty: "hard"}, {specialInstruction: "Another instruction"}, {explanation: "Another explanation"}]) {
     assert.notEqual(original, await webGuideId(question(changes), configuration()));
     assert.equal(await backendGuideId(question(changes), configuration()), await webGuideId(question(changes), configuration()));
