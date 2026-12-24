@@ -98,6 +98,15 @@ assert write("questions/q", {"text": "Emulator-only question"})[0] == 200
 assert write("subscriptions/paid/invoices/server_invoice", {"invoiceReference": "in_test"})[0] == 200
 assert write("stripeCustomers/prod/customers/cus_test", {"internalReference": "paid"})[0] == 200
 assert write("siteAdmins/admin@example.test", {})[0] == 200
+visual = "questions/science/topics/human/languages/tamil/diagramGroups/withDiagram/questionItems/q"
+assert write(visual, {"firstUsedAt": now}, "paid")[0] == 403
+assert write(visual, {"firstUsedAt": None, "questionText": "Exam question"}, "paid")[0] == 200
+assert write(visual, {"firstUsedAt": now}, query="?updateMask.fieldPaths=firstUsedAt")[0] == 200
+assert write(visual, {"firstUsedAt": None}, "paid", "?updateMask.fieldPaths=firstUsedAt")[0] == 403
+assert write(visual, {"questionText": "Edited question"}, "paid")[0] == 403
+assert write(visual, {"questionText": "Edited question"}, "paid", "?updateMask.fieldPaths=questionText")[0] == 200
+assert request("DELETE", DOCUMENTS + visual, uid="paid")[0] == 403
+assert request("GET", DOCUMENTS + visual, uid="admin")[0] == 200
 assert write("guardianStudentLinks/guardian__expired", {"guardianId": "guardian", "studentId": "expired", "state": "active"})[0] == 200
 checks = []
 def check(name, expected, operation):

@@ -273,8 +273,17 @@ function createImportedQuestion(input) {
   return questionRepository.createImported(input);
 }
 
+/** If supplied, transaction must still be in its read phase. */
+function recordFirstVisualUse(references, usedAt, transaction) {
+  if (!Array.isArray(references) || !(usedAt instanceof Date) || !Number.isFinite(usedAt.getTime())) {
+    throw new Error("Provide question references and a valid usage date.");
+  }
+  return questionRepository.recordFirstVisualUse(references, usedAt, transaction);
+}
+
 module.exports = {
   createImportedQuestion,
+  recordFirstVisualUse,
   checkQuestionAnswers,
   getQuestion,
   getQuestionById,

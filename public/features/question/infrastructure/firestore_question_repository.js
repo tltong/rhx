@@ -18,6 +18,7 @@ import {
 import {
   countCollection,
   createDocument,
+  createDocumentIfAbsent,
   deleteDocument,
   readCollection,
   readCollectionIds,
@@ -27,6 +28,8 @@ import {
 } from "../../../utils/firebase/firebase_ops.js?v=20260816-question-id-list";
 
 import { normalizeQuestionId } from "../domain/question_id.js?v=20261015-question-by-id";
+import {normalizeQuestionImage} from "../../../utils/question_image.js";
+import {countVisualQuestions} from "../domain/visual_question_inventory.js";
 
 function requireIdentifier(value, fieldName) {
   const identifier = String(value ?? "").trim();
@@ -439,6 +442,26 @@ export class FirestoreQuestionRepository extends QuestionRepository {
       : matchingQuestions.slice(0, limit);
   }
 
+  async saveRecord(collectionPath, question) {
+    const record = toQuestionRecord(question);
+    if (!question.id) {
+      if (question.hasDiagram) record.firstUsedAt = null;
+      const saved = await createDocument(collectionPath, record);
+      question.id = saved.id;
+      return;
+    }
+    if (question.hasDiagram) {
+      try {
+        await createDocumentIfAbsent(collectionPath, question.id, {...record, firstUsedAt: null});
+        return;
+      } catch (error) {
+        if (error.code !== "already-exists") throw error;
+      }
+    }
+    // Replace the content fields without overwriting usage metadata.
+    await writeDocument(collectionPath, question.id, record, {mergeFields: Object.keys(record)});
+  }
+
   async save(question) {
     const normalizedQuestion = normalizeQuestion(question);
 
@@ -450,21 +473,22 @@ export class FirestoreQuestionRepository extends QuestionRepository {
       normalizedQuestion.language,
       normalizedQuestion.hasDiagram
     );
-    const record = toQuestionRecord(normalizedQuestion);
-
-    if (normalizedQuestion.id) {
-      await writeDocument(
-        collectionPath,
-        normalizedQuestion.id,
-        record,
-        { merge: false }
-      );
-    } else {
-      const result = await createDocument(collectionPath, record);
-      normalizedQuestion.id = result.id;
-    }
+    await this.saveRecord(collectionPath, normalizedQuestion);
 
     return normalizedQuestion;
+  }
+
+  async getVisualQuestionCounts({syllabusId, topicId, language}) {
+    const collectionPath = getQuestionItemsCollectionPath(syllabusId, topicId, language, true);
+    const records = await readCollection(collectionPath);
+    return countVisualQuestions(records.filter(record => {
+      if (record.hasDiagram !== true || !record.image) return false;
+      try {
+        return Boolean(normalizeQuestionImage(record.image, true));
+      } catch {
+        return false;
+      }
+    }));
   }
 
   async saveMany(questions) {
@@ -497,20 +521,7 @@ export class FirestoreQuestionRepository extends QuestionRepository {
         question.language,
         question.hasDiagram
       );
-      const record = toQuestionRecord(question);
-
-      if (question.id) {
-        await writeDocument(
-          collectionPath,
-          question.id,
-          record,
-          { merge: false }
-        );
-        return;
-      }
-
-      const result = await createDocument(collectionPath, record);
-      question.id = result.id;
+      await this.saveRecord(collectionPath, question);
     }));
 
     return normalizedQuestions;

@@ -71,6 +71,7 @@ exports.listSiteAdminEmails = listSiteAdminEmails;
 exports.removeSiteAdminEmail = removeSiteAdminEmail;
 exports.onSyllabusSubscriptionCreated = onSyllabusSubscriptionCreated;
 exports.onStudentPracticeCompleted = onStudentPracticeCompleted;
+exports.onStudentPracticeAssigned = require("./triggers/student_practice_assignment_trigger").onStudentPracticeAssigned;
 exports.onStudentEssayPracticeCompleted = require("./triggers/student_essay_practice_completion_trigger").onStudentEssayPracticeCompleted;
 exports.pruneStudentLoginHistoryDaily = pruneStudentLoginHistoryDaily;
 exports.onStudentLoginRecorded = onStudentLoginRecorded;

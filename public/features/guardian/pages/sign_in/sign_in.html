@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-MY">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Guardian Sign In</title>
+    <title>Guardian Sign-in | ReadyHeroX</title>
 
     <script defer src="/__/firebase/12.15.0/firebase-app-compat.js"></script>
     <script defer src="/__/firebase/12.15.0/firebase-auth-compat.js"></script>
@@ -11,56 +11,73 @@
     <script defer src="/__/firebase/init.js"></script>
     <script type="module" src="/init_fb.js"></script>
 
-    <link rel="stylesheet" href="./sign_in.css?v=20260825-guardian-sign-in-v1">
+    <link rel="stylesheet" href="/features/access/sign-in.css">
   </head>
   <body>
-    <main class="page-shell">
-      <a class="home-link" href="/index.html">Back to Home</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="/index.html">
+          <img class="brand" src="/features/access/assets/template-logo.webp" alt="ReadyHeroX" width="410" height="127">
+        </a>
+        <span class="header-topic">ReadyHeroX</span>
+        <a class="entry-link" href="/index.html">Entry</a>
+      </div>
+    </header>
 
-      <section class="sign-in-panel" aria-labelledby="page-title">
-        <header>
-          <p class="eyebrow">Guardian account</p>
-          <h1 id="page-title">Welcome back</h1>
-          <p class="intro">Sign in to your guardian account.</p>
-        </header>
+    <main class="sign-in-main">
+      <div class="screen-title">
+        <p class="eyebrow">Guardian access</p>
+        <h1>Guardian sign-in</h1>
+        <p>Use your email and password or continue with Google.</p>
+      </div>
 
-        <button id="guardian-google-sign-in" class="google-button" type="button">
-          <span class="google-mark" aria-hidden="true">G</span>
-          Continue with Google
-        </button>
+      <section class="form-panel" aria-label="Guardian sign-in options">
+        <form class="fields" id="guardian-email-sign-in-form">
+          <p id="guardian-sign-in-status" class="status" role="status" hidden></p>
 
-        <div class="divider" aria-hidden="true"><span>or</span></div>
+          <div class="field">
+            <label for="guardian-email">Email address</label>
+            <input id="guardian-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          </div>
 
-        <form id="guardian-email-sign-in-form">
-          <label for="guardian-email">Email address</label>
-          <input
-            id="guardian-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            maxlength="254"
-            required
-          >
+          <div class="field">
+            <label for="guardian-password">Password</label>
+            <input id="guardian-password" name="password" type="password" autocomplete="current-password" required>
+          </div>
 
-          <label for="guardian-password">Password</label>
-          <input
-            id="guardian-password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-          >
-
-          <button id="guardian-email-sign-in" class="primary-button" type="submit" disabled>
-            Sign in with email
-          </button>
+          <div class="actions">
+            <button id="guardian-email-sign-in" class="button" type="submit" disabled>
+              Sign in with email <span aria-hidden="true">→</span>
+            </button>
+            <button id="guardian-google-sign-in" class="button secondary" type="button" disabled>
+              Continue with Google
+            </button>
+          </div>
         </form>
-
-        <p class="account-link">New guardian? <a href="../sign_up/sign_up.html">Create an account</a></p>
-        <p id="guardian-sign-in-status" class="status" role="status" aria-live="polite" hidden></p>
       </section>
+
+      <div class="sign-in-support">
+        <details id="guardian-password-reset">
+          <summary class="button text">Forgot password?</summary>
+          <div class="form-panel">
+            <form class="fields" id="guardian-password-reset-form">
+              <div class="field">
+                <label for="guardian-password-reset-email">Account email address</label>
+                <input id="guardian-password-reset-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+              </div>
+              <div class="actions">
+                <button id="guardian-password-reset-submit" class="button secondary" type="submit" disabled>
+                  Send reset link
+                </button>
+              </div>
+            </form>
+            <p id="guardian-password-reset-status" class="status" role="status" hidden></p>
+          </div>
+        </details>
+        <p>New to ReadyHeroX? <a href="../sign_up/sign_up.html">Create a Guardian account</a></p>
+      </div>
     </main>
 
-    <script type="module" src="./sign_in.js?v=20260825-guardian-sign-in-v2"></script>
+    <script type="module" src="./sign_in.js?v=20261208-entry-access"></script>
   </body>
 </html>

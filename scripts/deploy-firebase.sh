@@ -5,11 +5,12 @@ set -euo pipefail
 umask 077
 
 usage() {
-  echo "Usage: $0 {hosting|functions|essay-functions|student-profile|demo-functions|firestore|firestore-indexes|firestore-rules|all|ocr-jobs}"
+  echo "Usage: $0 {hosting|functions|essay-functions|student-profile|demo-functions|mcq-release|firestore|firestore-indexes|firestore-rules|all|ocr-jobs}"
   echo "       firestore deploys the configured rules and indexes."
   echo "       student-profile deploys only the three student profile functions."
   echo "       demo-functions deploys only the three guest demo functions."
   echo "       essay-functions deploys the essay configuration, generation and assessment functions."
+  echo "       mcq-release deploys Hosting, Firestore rules and the functions that read or generate visual MCQs."
   echo "       ocr-jobs prepares private temporary OCR job storage."
   echo "       $0 function <exported-function-name>"
   echo "       $0 codebase <configured-codebase-name>"
@@ -21,7 +22,7 @@ function_name=''
 codebase_name=''
 resolved_codebase=''
 case "${1:-}" in
-  hosting|functions|essay-functions|student-profile|demo-functions|firestore|firestore-indexes|firestore-rules|all|ocr-jobs)
+  hosting|functions|essay-functions|student-profile|demo-functions|mcq-release|firestore|firestore-indexes|firestore-rules|all|ocr-jobs)
     [[ $# -eq 1 ]] || { usage >&2; exit 2; }
     case "$1" in
       hosting) targets=hosting ;;
@@ -36,6 +37,10 @@ case "${1:-}" in
         ;;
       demo-functions)
         targets=functions:default:demo,functions:default:onDemoPracticeRequested,functions:default:cleanupDemoSessions
+        resolved_codebase=default
+        ;;
+      mcq-release)
+        targets=hosting,firestore:rules,functions:default:generateLlmImage,functions:default:onStudentPracticeAssigned,functions:default:onStudentPracticeCompleted,functions:default:subjectAssessment,functions:default:onStudentSubjectAssessmentRequested,functions:default:onSubjectAssessmentSubmitted,functions:default:demo,functions:default:onDemoPracticeRequested
         resolved_codebase=default
         ;;
       firestore) targets=firestore ;;
@@ -261,7 +266,7 @@ unset FIREBASE_SERVICE_ACCOUNT_JSON FIREBASE_TOKEN
 
 # The current frontend is static public/ content and needs no build. If a root
 # frontend build script is introduced, run it before Hosting deployment.
-if [[ ( "$targets" == hosting || "$targets" == hosting,functions ) && -f "$repo_dir/package.json" ]]; then
+if [[ ( "$targets" == hosting || "$targets" == hosting,* ) && -f "$repo_dir/package.json" ]]; then
   if node -e 'const p=require(process.argv[1]);process.exit(typeof p.scripts?.build === "string" ? 0 : 1)' "$repo_dir/package.json"; then
     echo 'Building frontend...'
     (cd "$repo_dir" && npm run build)
@@ -326,7 +331,7 @@ cd "$deploy_tmp"
 # to selected recoverable workers or the named student profile and demo groups;
 # never force a broad deployment.
 retry_policy_args=()
-if [[ "$function_name" == processImageOcrJob || "$function_name" == onStudentUsernameChangeRequested || "$function_name" == onNewsGenerationRequested || "$function_name" == onDemoPracticeRequested || "${1:-}" == student-profile || "${1:-}" == demo-functions ]]; then
+if [[ "$function_name" == processImageOcrJob || "$function_name" == onStudentUsernameChangeRequested || "$function_name" == onNewsGenerationRequested || "$function_name" == onDemoPracticeRequested || "${1:-}" == student-profile || "${1:-}" == demo-functions || "${1:-}" == mcq-release ]]; then
   retry_policy_args+=(--force)
 fi
 node --require "$deploy_tmp/auth-proxy.cjs" \

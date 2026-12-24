@@ -259,7 +259,10 @@ for (const [layer, api] of [["backend", backend], ["web", web]]) {
 test("backend and web expose matching feature APIs without a Firebase callable", () => {
   assert.equal(typeof backend.getQuestionById, "function");
   assert.equal(typeof web.getQuestionById, "function");
-  assert.deepEqual(Object.keys(backend).filter(key => key !== "createImportedQuestion").sort(), Object.keys(web).sort());
+  const serverOnly = ["createImportedQuestion", "recordFirstVisualUse"];
+  const browserOnly = ["listVisualQuestionInventory"];
+  assert.deepEqual(Object.keys(backend).filter(key => !serverOnly.includes(key)).sort(),
+    Object.keys(web).filter(key => !browserOnly.includes(key)).sort());
   const firebaseFunctions = require("../../../functions/index.js");
   assert.equal(Object.hasOwn(firebaseFunctions, "getQuestionById"), false);
 });

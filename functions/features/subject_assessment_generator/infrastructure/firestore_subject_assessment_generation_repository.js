@@ -1,5 +1,6 @@
 const {checkStudentEssayTypes} = require("../../essay_question_generator/infrastructure/student_essay_history");
 const {getFirestoreDb} = require("../../../utils/firebase/firebase_ops");
+const {recordFirstVisualUse} = require("../../question/question_module");
 const {id, clean, scope, sameScope, problem, slotId, publicItem, summary, validateItems} = require("../../subject_assessment/domain/subject_assessment");
 const {subjectStateReference, subscriptionKey} = require("../../subject_assessment/domain/student_subject_assessment");
 const {guardAssessmentCleanup} = require("../../subject_assessment/infrastructure/subject_assessment_cleanup_guard");
@@ -111,8 +112,13 @@ class FirestoreSubjectAssessmentGenerationRepository {
       if (history.some(snapshot => snapshot.exists)) throw problem("Selected content was used by another assessment. Retry generation.", "content-already-used");
       const selections = items.filter(item => item.questionType === "essay" && item.essayTypeSelection).map(item => item.essayTypeSelection);
       const recordTypes = selections.length ? await checkStudentEssayTypes(tx, db, state.studentId, selections) : () => {};
-      access.assertAccess?.();
       const generatedAt = new Date(this.now());
+      const visuals = items.filter(item => item.questionType === "normal" && item.contentSnapshot.hasDiagram);
+      await recordFirstVisualUse(visuals.map(item => ({
+        syllabusId: state.syllabusId, topicId: item.topicId, language: state.language, hasDiagram: true,
+        questionId: item.sourceReference.split("/").at(-1),
+      })), generatedAt, tx);
+      access.assertAccess?.();
       recordTypes();
       tx.set(assessment, clean({studentId: state.studentId, syllabusId: state.syllabusId, language: state.language,
         configurationVersion: state.configurationSnapshot.version, configurationSnapshot: state.configurationSnapshot, contextSnapshot: state.contextSnapshot,

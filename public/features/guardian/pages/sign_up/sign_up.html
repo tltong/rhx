@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-MY">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Guardian Sign Up</title>
+    <title>Create a Guardian Account | ReadyHeroX</title>
 
     <script defer src="/__/firebase/12.15.0/firebase-app-compat.js"></script>
     <script defer src="/__/firebase/12.15.0/firebase-auth-compat.js"></script>
@@ -11,78 +11,84 @@
     <script defer src="/__/firebase/init.js"></script>
     <script type="module" src="/init_fb.js"></script>
 
-    <link rel="stylesheet" href="./sign_up.css?v=20260825-guardian-sign-up-v1">
+    <link rel="stylesheet" href="/features/access/access.css?v=20261208">
   </head>
   <body>
-    <main class="page-shell">
-      <a class="home-link" href="/index.html">Back to Home</a>
+    <header class="access-header">
+      <a class="brand" href="/index.html">
+        <img src="/features/access/assets/readyherox-logo.jpg" alt="ReadyHeroX" width="655" height="179">
+      </a>
+      <a class="header-link" href="/index.html"><span aria-hidden="true">←</span> Back to entry</a>
+    </header>
 
-      <section class="sign-up-panel" aria-labelledby="page-title">
-        <header>
-          <p class="eyebrow">Guardian account</p>
-          <h1 id="page-title">Create your account</h1>
-          <p class="intro">Choose Google or sign up with your email address.</p>
+    <main class="access-layout auth-layout">
+      <aside class="visual-panel guardian-visual">
+        <div class="visual-copy">
+          <p class="visual-title">Set up their learning.</p>
+          <p>Create your account so you can link your child and follow their learning progress.</p>
+        </div>
+        <img class="cover-image" src="/features/access/assets/learning-cover.jpg" alt="" width="1335" height="800">
+      </aside>
+
+      <section class="access-panel" aria-labelledby="page-title">
+        <header class="panel-heading">
+          <h1 id="page-title">Create a Guardian account</h1>
+          <p>Use your email address or Google account.</p>
         </header>
 
-        <button id="guardian-google-sign-up" class="google-button" type="button">
-          <span class="google-mark" aria-hidden="true">G</span>
-          Continue with Google
-        </button>
+        <form class="access-form" id="guardian-email-sign-up-form">
+          <fieldset class="consent-group">
+            <legend>Guardian consent</legend>
+            <label>
+              <input id="guardian-authority" name="guardianAuthority" type="checkbox" required>
+              <span>I am the child’s parent or legal guardian.</span>
+            </label>
+            <label>
+              <input id="guardian-learning-consent" name="learningConsent" type="checkbox" required>
+              <span>I consent to ReadyHeroX using my child’s information to set up their account, track learning progress, and show me their reports.</span>
+            </label>
+          </fieldset>
 
-        <div class="divider" aria-hidden="true">
-          <span>or</span>
-        </div>
+          <button id="guardian-google-sign-up" class="access-button google-button" type="button" disabled>
+            <span class="google-mark" aria-hidden="true">G</span> Continue with Google
+          </button>
+          <p id="guardian-google-sign-up-status" class="status" role="status" hidden></p>
 
-        <form id="guardian-email-sign-up-form">
-          <label for="guardian-name">Full name</label>
-          <input
-            id="guardian-name"
-            name="name"
-            type="text"
-            autocomplete="name"
-            maxlength="120"
-            required
-          >
+          <div class="divider" aria-hidden="true">or</div>
 
-          <label for="guardian-email">Email address</label>
-          <input
-            id="guardian-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            maxlength="254"
-            required
-          >
+          <div class="field">
+            <label for="guardian-name">Full name</label>
+            <input id="guardian-name" name="name" autocomplete="name" maxlength="120" required>
+          </div>
 
-          <label for="guardian-password">Password</label>
-          <input
-            id="guardian-password"
-            name="password"
-            type="password"
-            autocomplete="new-password"
-            minlength="6"
-            required
-          >
+          <div class="field">
+            <label for="guardian-email">Email address</label>
+            <input id="guardian-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          </div>
 
-          <label for="guardian-confirm-password">Confirm password</label>
-          <input
-            id="guardian-confirm-password"
-            name="confirmPassword"
-            type="password"
-            autocomplete="new-password"
-            minlength="6"
-            required
-          >
+          <div class="password-fields">
+            <div class="field">
+              <label for="guardian-password">Password</label>
+              <input id="guardian-password" name="password" type="password" autocomplete="new-password" minlength="6" aria-describedby="guardian-password-help" required>
+              <span class="field-help" id="guardian-password-help">Use at least 6 characters.</span>
+            </div>
 
-          <button id="guardian-email-sign-up" class="primary-button" type="submit" disabled>
+            <div class="field">
+              <label for="guardian-confirm-password">Confirm password</label>
+              <input id="guardian-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="6" required>
+            </div>
+          </div>
+
+          <button id="guardian-email-sign-up" class="access-button primary-button" type="submit" disabled>
             Sign up with email
           </button>
         </form>
 
-        <p id="guardian-sign-up-status" class="status" role="status" aria-live="polite" hidden></p>
+        <p id="guardian-sign-up-status" class="status" role="status" hidden></p>
+        <p class="account-link">Already have an account? <a href="../sign_in/sign_in.html">Guardian sign-in</a></p>
       </section>
     </main>
 
-    <script type="module" src="./sign_up.js?v=20260825-guardian-landing-v1"></script>
+    <script type="module" src="./sign_up.js?v=20261208-entry-access"></script>
   </body>
 </html>

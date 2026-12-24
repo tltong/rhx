@@ -16,7 +16,8 @@ export class Guardian {
     email,
     registrationDate,
     authMethod,
-    authType
+    authType,
+    consent = null
   }) {
     this.id = requireNonEmptyString(id, "id");
     this.authUid = requireNonEmptyString(authUid, "authUid");
@@ -30,5 +31,6 @@ export class Guardian {
     this.registrationDate = registrationDate;
     this.authMethod = requireNonEmptyString(authMethod, "authMethod");
     this.authType = requireNonEmptyString(authType, "authType");
+    this.consent = consent;
   }
 }

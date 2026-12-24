@@ -71,6 +71,7 @@ const questionSchema = {
                     },
                     hasDiagram: "boolean",
                     image: {type: "map|null", fields: {storagePath: "string", url: "string", description: "string"}},
+                    firstUsedAt: {type: "timestamp|null", description: "First practice assignment or assessment publication. Null means unused, and an absent field means unknown."},
                     explanation: "string",
                     difficulty: "string",
                     specialInstruction: "string",
