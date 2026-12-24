@@ -88,6 +88,37 @@ jobs:
             'node functions/features/demo/demo_emulator.test.js && node scripts/test-demo-browser.cjs' \
             2>&1 | tee "$DEMO_ARTIFACT_DIR/integration.log"
 
+      - name: Run access and visual question regression tests
+        run: |
+          node --test public/features/guardian/application/sign_in_guardian.test.mjs \
+            public/features/guardian/application/sign_up_guardian.test.mjs \
+            public/features/school/school_search_module.test.mjs \
+            public/features/question/get_question_by_id.test.mjs \
+            functions/features/question/infrastructure/firestore_question_repository.test.js
+
+      - name: Verify recovered access and visual inventory in emulators
+        env:
+          GCLOUD_PROJECT: demo-rhx-recovery
+          RHX_FIRESTORE_RULES_TEST_HOST: 127.0.0.1:8989
+        run: |
+          export CHROMIUM_PATH="$CHROME_BIN"
+          npx --yes firebase-tools@15.34.0 emulators:exec \
+            --only firestore,auth \
+            --project demo-rhx-recovery \
+            --config firebase.demo-tests.json \
+            'node --test functions/visual_question_inventory_emulator.test.js && node --test functions/subject_assessment_generation_emulator.test.js && python3 scripts/test-student-billing-rules.py && node scripts/test-guardian-link-proof-browser.cjs'
+
+      - name: Verify visual question inventory dashboard
+        run: |
+          python3 -m http.server 8769 --bind 127.0.0.1 --directory public &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            curl --fail --silent http://127.0.0.1:8769/ >/dev/null && break
+            sleep 1
+          done
+          node scripts/test-visual-question-bank-browser.cjs
+
       - name: Collect emulator logs
         if: always()
         run: |
