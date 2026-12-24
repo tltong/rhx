@@ -2,7 +2,7 @@ import { CreateGuardian } from "./application/create_guardian.js";
 import { GetGuardian } from "./application/get_guardian.js";
 import { SignInGuardian } from "./application/sign_in_guardian.js";
 import { SignUpGuardian } from "./application/sign_up_guardian.js";
-import { GuardianAuthService } from "./auth/guardian_auth_service.js?v=20260825-guardian-sign-in-v2";
+import { GuardianAuthService } from "./auth/guardian_auth_service.js?v=20261208-entry-access";
 import { FirestoreGuardianRepository } from "./infrastructure/firestore_guardian_repository.js";
 
 const guardianRepository = new FirestoreGuardianRepository();
@@ -23,8 +23,8 @@ async function signUpGuardianWithEmail(input) {
   return signUpGuardian.withEmail(input);
 }
 
-async function signUpGuardianWithGoogle() {
-  return signUpGuardian.withGoogle();
+async function signUpGuardianWithGoogle(input) {
+  return signUpGuardian.withGoogle(input);
 }
 
 async function signInGuardianWithEmail(input) {
@@ -33,6 +33,10 @@ async function signInGuardianWithEmail(input) {
 
 async function signInGuardianWithGoogle() {
   return signInGuardian.withGoogle();
+}
+
+async function sendGuardianPasswordReset(email) {
+  return guardianAuthService.sendPasswordReset(email);
 }
 
 async function getGuardianById(guardianId) {
@@ -50,6 +54,7 @@ function onGuardianAuthStateChanged(callback) {
 export {
   getGuardianById,
   onGuardianAuthStateChanged,
+  sendGuardianPasswordReset,
   signInGuardianWithEmail,
   signInGuardianWithGoogle,
   signOutGuardian,

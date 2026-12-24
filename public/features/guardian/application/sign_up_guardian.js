@@ -2,6 +2,17 @@ import { guardianAuthTypes } from "../../../config/firebase/guardian_schema.js";
 
 const EMAIL_AUTH_METHOD = "password";
 const GOOGLE_AUTH_METHOD = "google.com";
+const CONSENT_VERSION = "guardian-learning-v1";
+
+function requireConsent({ guardianAuthority, learningConsent }) {
+  if (guardianAuthority !== true || learningConsent !== true) {
+    const error = new Error("Guardian authority and learning data consent are required.");
+    error.code = "guardian/consent-required";
+    throw error;
+  }
+
+  return { version: CONSENT_VERSION };
+}
 
 function requireAuthUser(authUser) {
   if (!authUser?.uid || !authUser?.email) {
@@ -28,7 +39,8 @@ export class SignUpGuardian {
     this.guardianAuthService = guardianAuthService;
   }
 
-  async withEmail({ name, email, password }) {
+  async withEmail({ name, email, password, guardianAuthority, learningConsent }) {
+    const consent = requireConsent({ guardianAuthority, learningConsent });
     const authUser = requireAuthUser(
       await this.guardianAuthService.signUpWithEmail({
         email,
@@ -45,7 +57,8 @@ export class SignUpGuardian {
         email: authUser.email,
         registrationDate: new Date(),
         authMethod: EMAIL_AUTH_METHOD,
-        authType: guardianAuthTypes.EMAIL
+        authType: guardianAuthTypes.EMAIL,
+        consent
       });
 
       return { guardian, authUser };
@@ -60,20 +73,17 @@ export class SignUpGuardian {
     }
   }
 
-  async withGoogle() {
+  async withGoogle(input = {}) {
+    const consent = requireConsent(input);
     const authResult = await this.guardianAuthService.signUpWithGoogle();
     const authUser = requireAuthUser(authResult?.user);
-    const existingGuardian = await this.guardianRepository.getById(authUser.uid);
-
-    if (existingGuardian) {
-      return {
-        guardian: existingGuardian,
-        authUser,
-        isNewGuardian: false
-      };
-    }
 
     try {
+      const existingGuardian = await this.guardianRepository.getById(authUser.uid);
+      if (existingGuardian) {
+        return { guardian: existingGuardian, authUser, isNewGuardian: false };
+      }
+
       const guardian = await this.createGuardian.execute({
         id: authUser.uid,
         authUid: authUser.uid,
@@ -81,7 +91,8 @@ export class SignUpGuardian {
         email: authUser.email,
         registrationDate: new Date(),
         authMethod: GOOGLE_AUTH_METHOD,
-        authType: guardianAuthTypes.GOOGLE
+        authType: guardianAuthTypes.GOOGLE,
+        consent
       });
 
       return {
@@ -90,6 +101,14 @@ export class SignUpGuardian {
         isNewGuardian: true
       };
     } catch (error) {
+      if (error?.code === "already-exists") {
+        const guardian = await this.guardianRepository.getById(authUser.uid);
+        if (guardian) {
+          return { guardian, authUser, isNewGuardian: false };
+        }
+        throw error;
+      }
+
       try {
         if (authResult?.additionalUserInfo?.isNewUser === true) {
           await this.guardianAuthService.deleteGoogleAccount();

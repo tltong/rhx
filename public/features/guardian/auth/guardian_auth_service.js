@@ -41,6 +41,10 @@ export class GuardianAuthService {
     });
   }
 
+  async sendPasswordReset(email) {
+    return this.getEmailAuth().sendPasswordReset(email);
+  }
+
   async deleteEmailAccount() {
     return this.getEmailAuth().delete();
   }

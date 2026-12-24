@@ -11,7 +11,8 @@ const guardianSchema = {
   email: "string",
   registrationDate: "timestamp",
   authMethod: "string",
-  authType: "string"
+  authType: "string",
+  consent: "map"
 };
 
 module.exports = {
