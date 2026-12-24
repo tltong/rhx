@@ -72,6 +72,7 @@ test("save routes a question through language and diagram group documents", asyn
 test("save updates an existing question in its resolved branch", async () => {
   const writes = [];
   const repository = new FirestoreQuestionRepository({
+    createDocumentIfAbsent: async () => { throw Object.assign(new Error("Already exists"), {code: "already-exists"}); },
     writeDocument: async (...args) => {
       writes.push(args);
       return { id: args[1], path: `${args[0]}/${args[1]}` };
@@ -91,7 +92,8 @@ test("save updates an existing question in its resolved branch", async () => {
         + "diagramGroups/withDiagram/questionItems"
     && documentId === "question-2"
     && data.questionText === "What is 1 + 1?"
-    && options.merge === false
+    && options.mergeFields.includes("questionText")
+    && !options.mergeFields.includes("firstUsedAt")
   )));
 });
 

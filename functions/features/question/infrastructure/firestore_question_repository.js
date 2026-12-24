@@ -457,8 +457,30 @@ class FirestoreQuestionRepository extends QuestionRepository {
     if (!input.id || !input.sourceId) throw new Error("An imported question requires an ID and source ID.");
     await this.ensureParentDocuments(input);
     const collectionPath = getQuestionItemsCollectionPath(input.syllabusId, input.topicId, input.language, input.hasDiagram);
-    await this.createDocumentIfAbsent(collectionPath, input.id, toQuestionRecord(input));
+    const record = toQuestionRecord(input);
+    if (input.hasDiagram) record.firstUsedAt = null;
+    await this.createDocumentIfAbsent(collectionPath, input.id, record);
     return input;
+  }
+
+  async saveRecord(collectionPath, question) {
+    const record = toQuestionRecord(question);
+    if (!question.id) {
+      if (question.hasDiagram) record.firstUsedAt = null;
+      const saved = await this.createDocument(collectionPath, record);
+      question.id = saved.id;
+      return;
+    }
+    if (question.hasDiagram) {
+      try {
+        await this.createDocumentIfAbsent(collectionPath, question.id, {...record, firstUsedAt: null});
+        return;
+      } catch (error) {
+        if (error.code !== "already-exists") throw error;
+      }
+    }
+    // Replace the content fields without overwriting usage metadata.
+    await this.writeDocument(collectionPath, question.id, record, {mergeFields: Object.keys(record)});
   }
 
   async save(question) {
@@ -471,19 +493,7 @@ class FirestoreQuestionRepository extends QuestionRepository {
       normalizedQuestion.language,
       normalizedQuestion.hasDiagram,
     );
-    const record = toQuestionRecord(normalizedQuestion);
-
-    if (normalizedQuestion.id) {
-      await this.writeDocument(
-        collectionPath,
-        normalizedQuestion.id,
-        record,
-        { merge: false },
-      );
-    } else {
-      const result = await this.createDocument(collectionPath, record);
-      normalizedQuestion.id = result.id;
-    }
+    await this.saveRecord(collectionPath, normalizedQuestion);
 
     return normalizedQuestion;
   }
@@ -521,27 +531,37 @@ class FirestoreQuestionRepository extends QuestionRepository {
           question.language,
           question.hasDiagram,
         );
-        const record = toQuestionRecord(question);
-
-        if (question.id) {
-          await this.writeDocument(
-            collectionPath,
-            question.id,
-            record,
-            { merge: false },
-          );
-          return;
-        }
-
-        const result = await this.createDocument(
-          collectionPath,
-          record,
-        );
-        question.id = result.id;
+        await this.saveRecord(collectionPath, question);
       }),
     );
 
     return normalizedQuestions;
+  }
+
+  async recordFirstVisualUse(references, usedAt, transaction) {
+    const documents = new Map();
+    for (const reference of references) {
+      if (reference.hasDiagram !== true) continue;
+      const {syllabusId, topicId, language, questionId} = normalizeQuestionReference(reference);
+      const collectionPath = getQuestionItemsCollectionPath(
+        normalizeQuestionId(syllabusId), normalizeQuestionId(topicId), language, true,
+      );
+      const document = firebaseOps.getDocumentRef(collectionPath, normalizeQuestionId(questionId));
+      documents.set(document.path, document);
+    }
+    if (documents.size === 0) return;
+
+    const record = async tx => {
+      const snapshots = await tx.getAll(...documents.values());
+      for (const snapshot of snapshots) {
+        if (!snapshot.exists || snapshot.get("hasDiagram") !== true || !snapshot.get("image")) continue;
+        const firstUsedAt = snapshot.get("firstUsedAt")?.toDate?.();
+        // A practice event may arrive after a later use was already recorded.
+        if (!firstUsedAt || usedAt < firstUsedAt) tx.update(snapshot.ref, {firstUsedAt: usedAt});
+      }
+    };
+    if (transaction) await record(transaction);
+    else await firebaseOps.getFirestoreDb().runTransaction(record);
   }
 
   async delete(questionReference) {

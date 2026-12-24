@@ -84,7 +84,12 @@ test("student-specific assessment generation, persistence and read-only demos", 
   const passage = (passageId, difficulty) => ({passageId, syllabusId: "english", topicId: "vocabulary", language: "english", level: "primary", grade: 3,
     difficulty, passageText: "We saw {{q1}} at the {{q2}}.", summary: passageId, imagePrompt: null, image: null, imageStatus: "failed", questionCount: 2,
     settings: fillConfig.gradeSettings.primary[3], questions: [{questionId: "q1", position: 1, requiredWordCount: 1, correctAnswer: "birds"}, {questionId: "q2", position: 2, requiredWordCount: 1, correctAnswer: "park"}]});
-  for (const item of [mcq("free-easy", "Easy"), mcq("assigned-hard", "Hard"), mcq("completed-easy", "easy"), mcq("subject-easy", "easy")]) await questions.writeQuestion(item);
+  const storagePath = "mcq-question-images/" + "a".repeat(64) + ".png";
+  const image = {storagePath, url: "https://firebasestorage.googleapis.com/v0/b/demo/o/" + encodeURIComponent(storagePath)
+    + "?alt=media&token=test", description: "A number line."};
+  const visualQuestion = {...mcq("free-easy", "Easy"), hasDiagram: true, image};
+  const visualRef = db.doc(require("./features/subject_assessment/domain/subject_assessment").poolReference("normal", visualQuestion));
+  for (const item of [visualQuestion, mcq("assigned-hard", "Hard"), mcq("completed-easy", "easy"), mcq("subject-easy", "easy")]) await questions.writeQuestion(item);
   for (const item of [essayQuestion("free-essay", "easy"), essayQuestion("assigned-essay", "medium"), essayQuestion("completed-essay", "easy"), essayQuestion("legacy-essay", "medium", false)]) await essay.saveEssayQuestion(item, {updatedBy: "admin"});
   for (const item of [passage("free-passage", "medium"), passage("assigned-passage", "hard"), passage("completed-passage", "medium")]) await passages.save(item);
   for (const [kind, questionId, difficulty] of [["assignedPractices", "assigned-hard", "hard"], ["completedPractices", "completed-easy", "easy"]]) {
@@ -130,6 +135,8 @@ test("student-specific assessment generation, persistence and read-only demos", 
     assert.equal((await api.getSubjectAssessmentGeneration({generationId: "first"})).leaseToken, undefined);
     const root = await db.doc("subjectAssessments/" + saved.assessmentId).get();
     assert.equal(root.data().configurationVersion, 1);
+    assert.ok(saved.items.some(item => item.sourceReference === visualRef.path));
+    assert.equal((await visualRef.get()).get("firstUsedAt").toMillis(), root.get("generatedAt").toMillis());
     const previousText = saved.items[0].contentSnapshot.questionText;
     await db.doc(saved.items[0].sourceReference).update({questionText: "Edited after generation"});
     assert.equal((await new FirestoreSubjectAssessmentRepository().get(saved.assessmentId)).items[0].contentSnapshot.questionText, previousText);

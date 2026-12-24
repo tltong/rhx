@@ -87,7 +87,7 @@ function clientPreservesBillingState() {
     }
     function protectedCollection(collection) {
       return studentLearningCollection(collection) || sharedLearningCollection(collection) || fillInTheBlanksStudentCollection(collection)
-        || collection in ['demoSessions', 'demoAdmission', 'demoQuestionPoolLeases']
+        || collection in ['demoSessions', 'demoAdmission', 'demoQuestionPoolLeases', 'guardians']
         || collection in ['fillInTheBlanksQuestions', 'fillInTheBlanksPractices', 'fillInTheBlanksPracticeResults', 'fillInTheBlanksQuestionGenerator', 'fillInTheBlanksScoring', 'fillInTheBlanksDrafts', 'fillInTheBlanksPassageAssets']
         || collection in ['subscriptions', 'syllabusSubscriptions', 'stripeCustomers', 'paymentConfigs', 'siteAdmins', 'practiceResults', 'essayQuestionGenerator', 'essayQuestionAssets', 'essayQuestionSnapshots', 'essayQuestionRetirements', 'essayTypes', 'essayGradeConfigs', 'essayConfig', 'newsConfig', 'newsStories', 'newsStoryIdentities', 'newsEditions', 'newsQuestionSets', 'newsGenerations', 'studentNews', 'subjectAssessmentConfigs', 'subjectAssessments', 'subjectAssessmentGenerations', 'studentSubjectAssessmentUsage', 'subjectAssessmentSubmissions', 'subjectAssessmentResults', 'subjectAssessmentSettings', 'schoolStates', 'schoolLocalities', 'schools', 'students', 'studentUsernames', 'studentCredentialChanges', 'streamSubscriptions', 'guardianStudentLinks'];
     }
@@ -99,6 +99,16 @@ function clientPreservesBillingState() {
     }
     match /studentUsernames/{document=**} { allow read, write: if false; }
     match /studentCredentialChanges/{document=**} { allow read, write: if false; }
+    match /guardians/{guardianId} {
+      allow get: if signedIn() && (request.auth.uid == guardianId || siteAdmin());
+      allow create: if signedIn() && request.auth.uid == guardianId
+        && request.resource.data.authUid == guardianId
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.consent is map
+        && request.resource.data.consent.keys().hasOnly(['version', 'acceptedAt'])
+        && request.resource.data.consent.version == 'guardian-learning-v1'
+        && request.resource.data.consent.acceptedAt == request.time;
+    }
     // Demo access is through its guest-capability backend, including signed-in visitors.
     match /demoSessions/{document=**} { allow read, write: if false; }
     match /demoAdmission/{document=**} { allow read, write: if false; }
@@ -349,7 +359,14 @@ function clientPreservesBillingState() {
         && (studentId == 'config' || collection == 'rewards' ? siteAdmin() : mayWriteStudent(studentId));
     }
     match /{collection}/{document=**} {
-      allow read, write: if sharedLearningCollection(collection) && currentStudentHasBillingAccess();
+      allow read, write: if collection != 'questions' && sharedLearningCollection(collection) && currentStudentHasBillingAccess();
+    }
+    match /questions/{document=**} {
+      allow read: if siteAdmin() || currentStudentHasBillingAccess();
+      allow create: if currentStudentHasBillingAccess() && request.resource.data.get('firstUsedAt', null) == null;
+      allow update: if currentStudentHasBillingAccess()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['firstUsedAt']);
+      allow delete: if siteAdmin() || (currentStudentHasBillingAccess() && resource.data.get('firstUsedAt', null) == null);
     }
     match /practiceResults/{practiceId} {
       allow read, write: if currentStudentHasBillingAccess();

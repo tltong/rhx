@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Visual Question Bank</title>
+    <script>document.documentElement.hidden = true;</script>
+    <link rel="stylesheet" href="./visual_question_bank.css">
+    <script defer src="/__/firebase/12.15.0/firebase-app-compat.js"></script>
+    <script defer src="/__/firebase/12.15.0/firebase-auth-compat.js"></script>
+    <script defer src="/__/firebase/12.15.0/firebase-firestore-compat.js"></script>
+    <script defer src="/__/firebase/12.15.0/firebase-functions-compat.js"></script>
+    <script defer src="/__/firebase/init.js"></script>
+    <script type="module" src="/init_fb.js?v=20261104-fill-preassessment-v3"></script>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/features/site_admin/pages/site_admin/site_admin.html">Back to Site Admin</a>
+      <header class="page-header">
+        <h1>Visual Question Bank</h1>
+        <button type="button" id="refresh-inventory">Refresh counts</button>
+      </header>
+
+      <p class="definition" id="usage-definition">Counts cover PNG multiple-choice questions. Unused means the question has yet to be assigned in topic practice or included in a published subject assessment. Older questions can have unknown usage.</p>
+      <p id="inventory-status" role="status">Loading question counts…</p>
+
+      <section id="inventory" aria-label="Visual question inventory" hidden>
+        <fieldset class="filters">
+          <legend>Filter inventory</legend>
+          <label>Standard <select data-filter="standard"></select></label>
+          <label>Subject <select data-filter="subject"></select></label>
+          <label>Topic <select data-filter="topic"></select></label>
+          <label>Language <select data-filter="language"></select></label>
+          <label>Difficulty <select data-filter="difficulty"></select></label>
+        </fieldset>
+        <dl class="counts" aria-label="Totals for the current filters" aria-live="polite">
+          <div><dt>Total visual questions</dt><dd id="total-count">0</dd></div>
+          <div><dt>Unused</dt><dd id="unused-count">0</dd></div>
+          <div><dt>Unknown usage</dt><dd id="unknown-count">0</dd></div>
+        </dl>
+
+        <div class="table-frame" tabindex="0" role="region" aria-label="Visual question counts by topic">
+          <table aria-describedby="usage-definition">
+            <thead>
+              <tr>
+                <th scope="col">Standard</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Topic</th>
+                <th scope="col">Language</th>
+                <th scope="col">Difficulty</th>
+                <th scope="col" class="number">Total</th>
+                <th scope="col" class="number">Unused</th>
+                <th scope="col" class="number">Unknown usage</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script type="module" data-site-admin-page data-page-module="./visual_question_bank.js"
+      src="/features/site_admin/pages/common/site_admin_page_loader.js?v=20260827-site-admin-guard-v1"></script>
+  </body>
+</html>

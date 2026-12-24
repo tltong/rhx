@@ -180,6 +180,8 @@ import {
 import {
   practiceTypes
 } from "../../config/firebase/practice_schema.js?v=20260727-question-group";
+import {listSyllabuses} from "../syllabus/syllabus_module.js";
+import {listVisualQuestionInventory as loadVisualQuestionInventory} from "./application/list_visual_question_inventory.js";
 
 /** @typedef {import("./domain/question.js").QuestionInput} QuestionInput */
 /** @typedef {import("./domain/question.js").Question} Question */
@@ -322,6 +324,10 @@ async function deleteQuestion(questionReference) {
   return deleteQuestionUseCase.execute(questionReference);
 }
 
+function listVisualQuestionInventory() {
+  return loadVisualQuestionInventory({listSyllabuses, repository: questionRepository});
+}
+
 export {
   checkQuestionAnswers,
   getQuestion,
@@ -331,6 +337,7 @@ export {
   getQuestionsForPractice,
   listQuestionIds,
   listQuestionsByTopic,
+  listVisualQuestionInventory,
   writeQuestion,
   writeQuestions,
   updateQuestion,
