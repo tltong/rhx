@@ -1,0 +1,90 @@
+name: ReadyHeroX Hosting-only release
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Check access only, or deploy the tested main revision"
+        type: choice
+        options: [check, release]
+        default: check
+        required: true
+      expected_sha:
+        description: "Exact current main commit SHA"
+        required: true
+        type: string
+      pull_request:
+        description: "Merged and tested PR number (required for release)"
+        required: false
+        type: string
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+  id-token: write
+concurrency:
+  group: rhx-production-hosting
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository_id == '1296445391' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "22"
+      - name: Verify the exact approved and tested revision
+        env:
+          EXPECTED: ${{ inputs.expected_sha }}
+          MODE: ${{ inputs.mode }}
+          PR: ${{ inputs.pull_request }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[0-9a-f]{40}$ && "$EXPECTED" == "$GITHUB_SHA" && "$EXPECTED" == "$(git rev-parse HEAD)" ]]
+          [[ "$(git ls-remote https://github.com/tltong/rhx.git refs/heads/main | cut -f1)" == "$EXPECTED" ]]
+          [[ "$MODE" == check || "$MODE" == release ]]
+          if [[ "$MODE" == release ]]; then
+            [[ "$PR" =~ ^[1-9][0-9]*$ ]]
+            gh api "repos/tltong/rhx/pulls/$PR" > "$RUNNER_TEMP/rhx-release-pr.json"
+            head_sha="$(jq -er --arg sha "$EXPECTED" 'select(.merged == true and .merge_commit_sha == $sha and .base.ref == "main" and .head.repo.id == 1296445391) | .head.sha' "$RUNNER_TEMP/rhx-release-pr.json")"
+            gh api "repos/tltong/rhx/actions/workflows/demo-tests.yml/runs?head_sha=$head_sha&event=pull_request&per_page=100" | jq -e --arg sha "$head_sha" '.workflow_runs | map(select(.head_sha == $sha and .status == "completed" and .conclusion == "success")) | length > 0' >/dev/null
+          fi
+      - name: Install pinned Firebase CLI before authentication
+        run: npm install --prefix "$RUNNER_TEMP/rhx-firebase-cli" --no-fund --no-audit firebase-tools@15.34.0
+      - name: Authenticate with dedicated keyless Hosting identity
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          project_id: readyherox
+          workload_identity_provider: projects/788606405643/locations/global/workloadIdentityPools/rhx-dot-hosting/providers/github
+          service_account: rhx-dot-hosting-release@readyherox.iam.gserviceaccount.com
+          create_credentials_file: true
+      - name: Verify Hosting access
+        env:
+          FIREBASE_CLI_DISABLE_USAGE_REPORTING: "true"
+        run: |
+          "$RUNNER_TEMP/rhx-firebase-cli/node_modules/.bin/firebase" hosting:sites:list --project readyherox --non-interactive
+      - name: Deploy Hosting only
+        if: inputs.mode == 'release'
+        env:
+          FIREBASE_CLI_DISABLE_USAGE_REPORTING: "true"
+          EXPECTED: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git ls-remote https://github.com/tltong/rhx.git refs/heads/main | cut -f1)" == "$EXPECTED" ]]
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED" ]]
+          "$RUNNER_TEMP/rhx-firebase-cli/node_modules/.bin/firebase" deploy --only hosting --project readyherox --non-interactive
+      - name: Check restored public entry and visual question bank files
+        if: inputs.mode == 'release'
+        run: |
+          set -euo pipefail
+          for path in index.html features/guardian/pages/sign_in/sign_in.html features/guardian/pages/sign_up/sign_up.html features/student/pages/sign_in/sign_in.html features/question/pages/admin/visual_question_bank.html; do
+            curl --fail --silent --show-error --retry 3 --header 'Cache-Control: no-cache' "https://readyherox.web.app/$path?release=$GITHUB_SHA" -o "$RUNNER_TEMP/rhx-live-file"
+            cmp "$RUNNER_TEMP/rhx-live-file" "public/$path"
+          done
+          echo "Verified both deployed paths match the tested release."
