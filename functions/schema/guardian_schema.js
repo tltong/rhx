@@ -1,4 +1,5 @@
 const GUARDIANS_COLLECTION = "guardians";
+const GUARDIAN_CONSENT_VERSION = "guardian-learning-v1";
 
 const guardianAuthTypes = {
   EMAIL: "email",
@@ -17,6 +18,7 @@ const guardianSchema = {
 
 module.exports = {
   GUARDIANS_COLLECTION,
+  GUARDIAN_CONSENT_VERSION,
   guardianAuthTypes,
   guardianSchema
 };

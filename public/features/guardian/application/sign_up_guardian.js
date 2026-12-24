@@ -1,17 +1,19 @@
-import { guardianAuthTypes } from "../../../config/firebase/guardian_schema.js";
+import {
+  GUARDIAN_CONSENT_VERSION,
+  guardianAuthTypes
+} from "../../../config/firebase/guardian_schema.js?v=20261212-g04";
 
 const EMAIL_AUTH_METHOD = "password";
 const GOOGLE_AUTH_METHOD = "google.com";
-const CONSENT_VERSION = "guardian-learning-v1";
 
-function requireConsent({ guardianAuthority, learningConsent }) {
+export function requireGuardianConsent({ guardianAuthority, learningConsent }) {
   if (guardianAuthority !== true || learningConsent !== true) {
     const error = new Error("Guardian authority and learning data consent are required.");
     error.code = "guardian/consent-required";
     throw error;
   }
 
-  return { version: CONSENT_VERSION };
+  return { version: GUARDIAN_CONSENT_VERSION };
 }
 
 function requireAuthUser(authUser) {
@@ -40,7 +42,7 @@ export class SignUpGuardian {
   }
 
   async withEmail({ name, email, password, guardianAuthority, learningConsent }) {
-    const consent = requireConsent({ guardianAuthority, learningConsent });
+    const consent = requireGuardianConsent({ guardianAuthority, learningConsent });
     const authUser = requireAuthUser(
       await this.guardianAuthService.signUpWithEmail({
         email,
@@ -74,7 +76,7 @@ export class SignUpGuardian {
   }
 
   async withGoogle(input = {}) {
-    const consent = requireConsent(input);
+    const consent = requireGuardianConsent(input);
     const authResult = await this.guardianAuthService.signUpWithGoogle();
     const authUser = requireAuthUser(authResult?.user);
 

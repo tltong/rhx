@@ -12,18 +12,53 @@
     <script defer src="/__/firebase/init.js"></script>
     <script type="module" src="/init_fb.js"></script>
 
-    <link rel="stylesheet" href="./landing.css?v=20261110-autocomplete-v1">
+    <link rel="stylesheet" href="./landing.css?v=20261212-g04">
     <link rel="stylesheet" href="/utils/searchable_list/searchable_list.css?v=20261110-autocomplete-v1">
   </head>
-  <body>
+  <body class="guardian-setup-page">
+    <header id="guardian-setup-header" class="guardian-setup-header">
+      <div class="guardian-setup-header-content">
+        <a href="/index.html">
+          <img src="/features/access/assets/template-logo.webp" alt="ReadyHeroX" width="410" height="127">
+        </a>
+        <span>Guardian area</span>
+        <button id="guardian-setup-sign-out" type="button">Sign out</button>
+      </div>
+    </header>
+
     <main class="page-shell">
-      <header class="page-header">
+      <header id="guardian-dashboard-header" class="page-header" hidden>
         <div>
           <p class="eyebrow">ReadyHeroX</p>
           <h1>Guardian Dashboard</h1>
         </div>
         <button id="guardian-sign-out" class="secondary-button" type="button">Log out</button>
       </header>
+
+      <section id="guardian-setup" aria-labelledby="guardian-setup-title" hidden>
+        <header class="guardian-setup-title">
+          <p class="guardian-setup-eyebrow">Guardian setup</p>
+          <h1 id="guardian-setup-title">Let’s get your child started</h1>
+          <p class="guardian-setup-intro">First, we’ll match their curriculum. Then a short Ready Check shows what they know and where practice may help.</p>
+        </header>
+        <div class="guardian-setup-card">
+          <ol class="guardian-setup-steps" role="list" aria-label="Guardian setup steps">
+            <li aria-label="Create Guardian account, complete"><span class="step-complete" aria-hidden="true">✓</span> Create Guardian account</li>
+            <li aria-current="step"><span aria-hidden="true">2</span> Add child and confirm curriculum</li>
+            <li><span aria-hidden="true">3</span> Complete the Ready Check</li>
+            <li><span aria-hidden="true">4</span> View the Parent Readiness Report</li>
+            <li><span aria-hidden="true">5</span> Activate trial and issue Student login</li>
+          </ol>
+          <div class="guardian-setup-actions">
+            <a id="guardian-add-child" class="guardian-setup-action" href="../add_child/add_child.html">
+              <span aria-hidden="true">→</span> Add child
+            </a>
+            <button id="guardian-link-existing-child" class="text-button" type="button" aria-controls="link-student-panel">
+              Link an existing student
+            </button>
+          </div>
+        </div>
+      </section>
 
       <section id="guardian-profile" class="panel profile-panel" aria-labelledby="welcome-heading" hidden>
         <div class="profile-heading">
@@ -47,14 +82,14 @@
             <p class="section-label">Family and learners</p>
             <h2>Linked students</h2>
           </div>
-          <button id="show-link-student" class="secondary-button" type="button" hidden>
-            Link another student
-          </button>
+          <div class="dashboard-child-actions">
+            <a class="secondary-button" href="../add_child/add_child.html">Add child</a>
+            <button id="show-link-student" class="secondary-button" type="button" hidden>
+              Link another student
+            </button>
+          </div>
         </div>
 
-        <p id="linked-students-empty" class="empty-message" hidden>
-          No students are linked to this guardian account yet.
-        </p>
         <div id="linked-student-list" class="student-grid"></div>
       </section>
 
@@ -62,7 +97,7 @@
         <div class="section-heading">
           <div>
             <p class="section-label">Student lookup</p>
-            <h2 id="link-student-heading">Link a student</h2>
+            <h2 id="link-student-heading" tabindex="-1">Link a student</h2>
           </div>
           <button id="cancel-link-student" class="text-button" type="button" hidden>Cancel</button>
         </div>
@@ -195,6 +230,6 @@
         <button id="save-student-pin" type="submit" class="secondary-button">Reset PIN</button>
       </form>
     </dialog>
-    <script type="module" src="./landing.js?v=20261110-autocomplete-v1"></script>
+    <script type="module" src="./landing.js?v=20261212-g04"></script>
   </body>
 </html>

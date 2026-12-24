@@ -6,7 +6,9 @@ import {
 } from "../../../config/firebase/guardian_schema.js";
 import {
   createDocumentIfAbsent,
+  getDocumentRef,
   getFirebaseNamespace,
+  getFirestoreDb,
   readDocument
 } from "../../../utils/firebase/firebase_ops.js";
 
@@ -43,11 +45,12 @@ function toGuardianRecord(guardian) {
     registrationDate: guardian.registrationDate,
     authMethod: guardian.authMethod,
     authType: guardian.authType,
-    consent: {
-      version: guardian.consent.version,
-      acceptedAt: getFirebaseNamespace().firestore.FieldValue.serverTimestamp()
-    }
+    consent: toConsentRecord(guardian.consent)
   };
+}
+
+function toConsentRecord({ version }) {
+  return { version, acceptedAt: getFirebaseNamespace().firestore.FieldValue.serverTimestamp() };
 }
 
 export class FirestoreGuardianRepository extends GuardianRepository {
@@ -65,5 +68,24 @@ export class FirestoreGuardianRepository extends GuardianRepository {
     );
 
     return guardian;
+  }
+
+  async recordConsent(guardianId, consent) {
+    const reference = getDocumentRef(GUARDIANS_COLLECTION, guardianId);
+    await getFirestoreDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(reference);
+      if (!snapshot.exists) {
+        throw new Error("No Guardian profile was found for this account.");
+      }
+      const existing = snapshot.data().consent;
+      if (existing?.version === consent.version && existing.acceptedAt) {
+        return;
+      }
+      transaction.update(reference, { consent: toConsentRecord(consent) });
+    });
+  }
+
+  async getChildSetup(guardianId, setupId) {
+    return readDocument(GUARDIANS_COLLECTION + "/" + guardianId + "/childSetups", setupId, { source: "server" });
   }
 }

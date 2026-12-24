@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en-MY">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add a child | ReadyHeroX</title>
+
+    <script defer src="/__/firebase/12.15.0/firebase-app-compat.js"></script>
+    <script defer src="/__/firebase/12.15.0/firebase-auth-compat.js"></script>
+    <script defer src="/__/firebase/12.15.0/firebase-firestore-compat.js"></script>
+    <script defer src="/__/firebase/12.15.0/firebase-functions-compat.js"></script>
+    <script defer src="/__/firebase/init.js"></script>
+    <script type="module" src="/init_fb.js"></script>
+
+    <link rel="stylesheet" href="/features/access/sign-in.css">
+    <link rel="stylesheet" href="/utils/searchable_list/searchable_list.css?v=20261110-autocomplete-v1">
+    <link rel="stylesheet" href="./add_child.css?v=20261212-template">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../landing/landing.html">
+          <img class="brand" src="/features/access/assets/template-logo.webp" alt="ReadyHeroX" width="410" height="127">
+        </a>
+        <span class="header-topic">Guardian area</span>
+        <button id="setup-sign-out" class="entry-link" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <div class="guardian-setup-layout">
+      <main class="sign-in-main">
+        <p id="add-child-status" class="status" role="status">Checking your Guardian account…</p>
+        <button id="retry-child-setup" class="button secondary retry-button" type="button" hidden>Try again</button>
+
+        <section id="child-setup" aria-labelledby="child-setup-title" hidden>
+          <header class="screen-title">
+            <p class="eyebrow">Step 2 of 5</p>
+            <h1 id="child-setup-title" tabindex="-1">Add a child</h1>
+            <p>Choose their country, school stream, and current Standard.</p>
+          </header>
+
+          <div class="form-panel">
+            <form id="child-form" class="fields">
+              <fieldset id="child-fields" class="fields child-fields" aria-label="Child details" disabled>
+                <div class="field">
+                  <label for="child-nickname">Child nickname</label>
+                  <input id="child-nickname" name="nickname" type="text" maxlength="36" autocomplete="off" required>
+                </div>
+                <div class="field">
+                  <label for="child-country">Country</label>
+                  <select id="child-country" name="country" required>
+                    <option value="Malaysia" selected>Malaysia</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="child-stream">School stream</label>
+                  <select id="child-stream" name="streamId" required>
+                    <option value="">Select a school stream</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="child-standard">Current Standard</label>
+                  <select id="child-standard" name="standard" required>
+                    <option value="">Select a Standard</option>
+                    <option value="1">Standard 1</option>
+                    <option value="2">Standard 2</option>
+                    <option value="3">Standard 3</option>
+                    <option value="4">Standard 4</option>
+                    <option value="5">Standard 5</option>
+                    <option value="6">Standard 6</option>
+                  </select>
+                </div>
+                <p id="curriculum-status" class="status" role="status" hidden></p>
+                <div class="actions">
+                  <button id="check-curriculum" class="button" type="submit">
+                    Check curriculum <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+          </div>
+        </section>
+
+        <section id="child-consent" class="form-panel consent-panel" aria-labelledby="child-consent-title" hidden>
+          <form id="child-consent-form" class="fields">
+            <div>
+              <h1 id="child-consent-title">Guardian consent comes first</h1>
+              <p>Confirm your consent before entering your child’s details.</p>
+            </div>
+            <label class="consent-check">
+              <input name="guardianAuthority" type="checkbox" required>
+              <span>I am the child’s parent or legal guardian.</span>
+            </label>
+            <label class="consent-check">
+              <input name="learningConsent" type="checkbox" required>
+              <span>I consent to ReadyHeroX using my child’s information to set up their account, track learning progress, and show me their reports.</span>
+            </label>
+            <div class="actions">
+              <button id="save-child-consent" class="button" type="submit">Save consent and continue</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="curriculum-review" aria-labelledby="curriculum-review-title" hidden>
+          <header class="screen-title">
+            <p class="eyebrow">Step 2 of 5</p>
+            <h1 id="curriculum-review-title" tabindex="-1">Confirm the curriculum</h1>
+            <p id="curriculum-summary"></p>
+          </header>
+          <div class="form-panel curriculum-panel">
+            <h2>Assigned subjects</h2>
+            <ul id="curriculum-subjects" class="curriculum-subjects"></ul>
+          </div>
+          <p id="confirm-curriculum-status" class="status" role="status" hidden></p>
+          <div class="actions">
+            <button id="confirm-curriculum" class="button gold" type="button"><span aria-hidden="true">→</span> Confirm &amp; continue</button>
+            <button id="edit-school" class="button secondary" type="button" aria-controls="school-editor" aria-expanded="false">Edit school details</button>
+          </div>
+
+          <section id="school-editor" class="form-panel school-editor" aria-label="Edit school details" hidden>
+            <div class="actions school-editor-actions">
+              <button id="toggle-manual-school" class="button text" type="button">Enter school manually</button>
+              <button id="cancel-school-edit" class="button secondary" type="button">Cancel</button>
+            </div>
+            <div id="school-picker"></div>
+            <form id="manual-school-form" class="fields" hidden>
+              <div class="field">
+                <label for="manual-school-name">School name</label>
+                <input id="manual-school-name" name="schoolName" type="text" maxlength="200" autocomplete="off" required>
+              </div>
+              <button id="use-manual-school" class="button" type="submit">Use this school name</button>
+            </form>
+            <p id="school-editor-status" class="status" role="status" hidden></p>
+          </section>
+
+          <button id="edit-child-details" class="button text child-details-back" type="button">Back to child details</button>
+        </section>
+
+        <section id="curriculum-confirmed" aria-labelledby="curriculum-confirmed-title" hidden>
+          <header class="screen-title">
+            <p class="eyebrow">Curriculum confirmed</p>
+            <h1 id="curriculum-confirmed-title" tabindex="-1">Ready for the Ready Check</h1>
+            <p id="curriculum-confirmed-summary"></p>
+          </header>
+          <div class="form-panel">
+            <p>Your child’s curriculum has been saved.</p>
+            <a class="button secondary" href="../landing/landing.html">Guardian home</a>
+          </div>
+        </section>
+      </main>
+      <nav class="guardian-setup-navigation" aria-label="Guardian area">
+        <p>Guardian area</p>
+        <a href="../landing/landing.html">Overview</a>
+      </nav>
+    </div>
+
+    <script type="module" src="./add_child.js?v=20261212-template"></script>
+  </body>
+</html>

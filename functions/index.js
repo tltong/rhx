@@ -82,6 +82,7 @@ exports.onStudentFillInTheBlanksPracticeCompleted = require("./triggers/student_
 exports.subjectAssessment = require("./subject_assessment").subjectAssessment;
 exports.schoolCatalog = require("./school_catalog").schoolCatalog;
 exports.studentProfile = require("./student_profile").studentProfile;
+exports.guardianChildSetup = require("./guardian_child_setup").guardianChildSetup;
 exports.onStudentUsernameChangeRequested = require("./triggers/student_username_change_trigger").onStudentUsernameChangeRequested;
 exports.retryStudentUsernameChanges = require("./student_username_change_scheduler").retryStudentUsernameChanges;
 exports.onSubjectAssessmentSubmitted = require("./triggers/subject_assessment_submission_trigger").onSubjectAssessmentSubmitted;

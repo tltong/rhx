@@ -44,11 +44,15 @@ const emailEl = document.querySelector("#guardian-email");
 const authTypeEl = document.querySelector("#guardian-auth-type");
 const initialsEl = document.querySelector("#guardian-initials");
 const welcomeEl = document.querySelector("#welcome-heading");
+const setupHeaderEl = document.querySelector("#guardian-setup-header");
+const dashboardHeaderEl = document.querySelector("#guardian-dashboard-header");
+const setupEl = document.querySelector("#guardian-setup");
+const linkExistingChildEl = document.querySelector("#guardian-link-existing-child");
 const linkedPanelEl = document.querySelector("#linked-students-panel");
 const linkedListEl = document.querySelector("#linked-student-list");
-const linkedEmptyEl = document.querySelector("#linked-students-empty");
 const showLinkStudentEl = document.querySelector("#show-link-student");
 const linkPanelEl = document.querySelector("#link-student-panel");
+const linkHeadingEl = document.querySelector("#link-student-heading");
 const cancelLinkStudentEl = document.querySelector("#cancel-link-student");
 const searchFormEl = document.querySelector("#student-search-form");
 const searchLevelEl = document.querySelector("#student-search-level");
@@ -58,6 +62,7 @@ const searchResultsEl = document.querySelector("#student-search-results");
 const searchResultListEl = document.querySelector("#student-search-result-list");
 const statusEl = document.querySelector("#guardian-landing-status");
 const signOutEl = document.querySelector("#guardian-sign-out");
+const setupSignOutEl = document.querySelector("#guardian-setup-sign-out");
 const siteAdminNavigationEl = document.querySelector("#site-admin-navigation");
 const proofDialog = document.querySelector("#student-login-proof-dialog");
 document.querySelector("#cancel-student-login-proof").addEventListener("click", () => proofDialog.close("cancel"));
@@ -129,7 +134,6 @@ function renderGuardian(guardian) {
   authTypeEl.textContent = titleCase(guardian.authType);
   initialsEl.textContent = getInitials(guardian.name);
   welcomeEl.textContent = `Welcome, ${guardian.name}`;
-  profileEl.hidden = false;
 }
 
 function createStudentCard(
@@ -203,6 +207,7 @@ function updateSearchAvailability() {
 
 function setSearchBusy(busy) {
   isSearchBusy = busy;
+  cancelLinkStudentEl.disabled = busy;
   Array.from(searchFormEl.elements).forEach((element) => {
     element.disabled = busy;
   });
@@ -213,8 +218,9 @@ function setSearchBusy(busy) {
 }
 
 function showSearchPanel(show) {
+  setupEl.hidden = show || setupHeaderEl.hidden;
   linkPanelEl.hidden = !show;
-  cancelLinkStudentEl.hidden = linkedStudentIds.size === 0;
+  cancelLinkStudentEl.hidden = !show;
 
   if (!show) {
     searchResultsEl.hidden = true;
@@ -224,19 +230,21 @@ function showSearchPanel(show) {
 async function loadLinkedStudents() {
   const linkedStudents = await listLinkedStudentsForGuardian(currentGuardianId);
 
-  linkedStudentIds = new Set(linkedStudents
-    .map(({ student }) => student?.id)
-    .filter(Boolean));
+  linkedStudentIds = new Set(linkedStudents.map(({ link }) => link.studentId));
   linkedListEl.replaceChildren();
   linkedStudents.forEach(({ link, student }) => {
     linkedListEl.append(createStudentCard(student, link.relationship, null, true));
   });
 
   const hasLinkedStudents = linkedStudents.length > 0;
-  linkedEmptyEl.hidden = hasLinkedStudents;
+  document.title = hasLinkedStudents ? "Guardian Dashboard" : "Guardian setup | ReadyHeroX";
+  document.body.classList.toggle("guardian-setup-page", !hasLinkedStudents);
+  setupHeaderEl.hidden = hasLinkedStudents;
+  dashboardHeaderEl.hidden = !hasLinkedStudents;
+  profileEl.hidden = !hasLinkedStudents;
   showLinkStudentEl.hidden = !hasLinkedStudents;
-  linkedPanelEl.hidden = false;
-  showSearchPanel(!hasLinkedStudents);
+  linkedPanelEl.hidden = !hasLinkedStudents;
+  showSearchPanel(false);
 }
 
 async function linkStudent(student, button) {
@@ -318,13 +326,17 @@ searchFormEl.addEventListener("submit", async (event) => {
   }
 });
 
-showLinkStudentEl.addEventListener("click", () => {
+function openLinkStudent() {
   showSearchPanel(true);
-  linkPanelEl.scrollIntoView({ behavior: "smooth", block: "start" });
-});
+  linkHeadingEl.focus();
+}
+
+showLinkStudentEl.addEventListener("click", openLinkStudent);
+linkExistingChildEl.addEventListener("click", openLinkStudent);
 
 cancelLinkStudentEl.addEventListener("click", () => {
   showSearchPanel(false);
+  (setupEl.hidden ? showLinkStudentEl : linkExistingChildEl).focus();
 });
 
 onGuardianAuthStateChanged(async (authUser) => {
@@ -360,8 +372,9 @@ onGuardianAuthStateChanged(async (authUser) => {
   }
 });
 
-signOutEl.addEventListener("click", async () => {
-  signOutEl.disabled = true;
+async function handleSignOut(event) {
+  const button = event.currentTarget;
+  button.disabled = true;
 
   try {
     await signOutGuardian();
@@ -369,9 +382,12 @@ signOutEl.addEventListener("click", async () => {
   } catch (error) {
     console.error(error);
     setStatus(error.message || "Could not log out.", true);
-    signOutEl.disabled = false;
+    button.disabled = false;
   }
-});
+}
+
+signOutEl.addEventListener("click", handleSignOut);
+setupSignOutEl.addEventListener("click", handleSignOut);
 
 renderOptions(searchLevelEl, studentLevels);
 renderOptions(relationshipEl, guardianStudentRelationships);

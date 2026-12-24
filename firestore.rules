@@ -100,14 +100,24 @@ function clientPreservesBillingState() {
     match /studentUsernames/{document=**} { allow read, write: if false; }
     match /studentCredentialChanges/{document=**} { allow read, write: if false; }
     match /guardians/{guardianId} {
+      function validConsent() {
+        return request.resource.data.consent is map
+          && request.resource.data.consent.keys().hasOnly(['version', 'acceptedAt'])
+          && request.resource.data.consent.version == 'guardian-learning-v1'
+          && request.resource.data.consent.acceptedAt == request.time;
+      }
       allow get: if signedIn() && (request.auth.uid == guardianId || siteAdmin());
       allow create: if signedIn() && request.auth.uid == guardianId
         && request.resource.data.authUid == guardianId
         && request.resource.data.email == request.auth.token.email.lower()
-        && request.resource.data.consent is map
-        && request.resource.data.consent.keys().hasOnly(['version', 'acceptedAt'])
-        && request.resource.data.consent.version == 'guardian-learning-v1'
-        && request.resource.data.consent.acceptedAt == request.time;
+        && validConsent();
+      allow update: if signedIn() && request.auth.uid == guardianId
+        && resource.data.get('consent', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['consent'])
+        && validConsent();
+      match /childSetups/{setupId} {
+        allow read: if signedIn() && request.auth.uid == guardianId;
+      }
     }
     // Demo access is through its guest-capability backend, including signed-in visitors.
     match /demoSessions/{document=**} { allow read, write: if false; }

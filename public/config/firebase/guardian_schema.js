@@ -1,4 +1,5 @@
 export const GUARDIANS_COLLECTION = "guardians";
+export const GUARDIAN_CONSENT_VERSION = "guardian-learning-v1";
 
 export const guardianAuthTypes = {
   EMAIL: "email",

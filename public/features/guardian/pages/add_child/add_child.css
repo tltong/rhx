@@ -1,0 +1,239 @@
+[hidden] {
+  display: none !important;
+}
+
+.site-header button.entry-link {
+  border: 0;
+  background: transparent;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+.guardian-setup-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 1.8rem;
+  width: min(100% - 2.5rem, 1140px);
+  margin: auto;
+  padding: 1.75rem 0 2.25rem;
+}
+
+.guardian-setup-layout .sign-in-main {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.guardian-setup-navigation {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.guardian-setup-navigation p {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.guardian-setup-navigation a {
+  display: block;
+  padding: 0.7rem;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.guardian-setup-navigation a:hover {
+  background: #e5f0ff;
+}
+
+#add-child-status {
+  max-width: 680px;
+  margin-bottom: 1rem;
+}
+
+.retry-button {
+  margin-bottom: 1rem;
+}
+
+.child-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 0.35rem;
+  padding: 0.62rem 0.75rem;
+  border: 1px solid #9ab4d8;
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.consent-panel h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
+}
+
+.consent-panel p {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.consent-check {
+  display: flex;
+  align-items: start;
+  gap: 0.6rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.consent-check input {
+  flex: none;
+  width: 1.12rem;
+  height: 1.12rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--blue);
+}
+
+#curriculum-review h2 {
+  margin: 0;
+  font-size: 1.42rem;
+}
+
+.curriculum-panel {
+  max-width: none;
+}
+
+.curriculum-subjects {
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.curriculum-subjects li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding: 0.7rem 0;
+  line-height: 1.4;
+}
+
+.curriculum-subjects li + li {
+  border-top: 1px solid var(--line);
+}
+
+.curriculum-language {
+  display: block;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.curriculum-required {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #e7f1ff;
+  color: #1b4684;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+#confirm-curriculum-status {
+  margin-top: 0.9rem;
+}
+
+.button.gold:not(:disabled) {
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 3px 0 #b78007;
+}
+
+.school-editor,
+.child-details-back {
+  margin-top: 1rem;
+}
+
+.school-editor-actions {
+  margin: 0 0 0.8rem;
+}
+
+#school-editor-status {
+  margin-top: 0.9rem;
+}
+
+#school-picker .searchable-list-input {
+  min-height: 46px;
+}
+
+#curriculum-confirmed .form-panel p {
+  margin: 0 0 1rem;
+  line-height: 1.5;
+}
+
+#curriculum-confirmed .button {
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .guardian-setup-layout {
+    display: block;
+    width: 100%;
+    padding: 0;
+  }
+
+  .guardian-setup-layout .sign-in-main {
+    padding: 1rem 1rem 2rem;
+  }
+
+  .guardian-setup-navigation {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 0.35rem 0.25rem max(0.35rem, env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    background: var(--navy);
+    box-shadow: none;
+  }
+
+  .guardian-setup-navigation p {
+    display: none;
+  }
+
+  .guardian-setup-navigation a {
+    width: fit-content;
+    min-height: 44px;
+    padding: 0.7rem 1rem;
+    color: var(--white);
+    font-size: 0.78rem;
+  }
+
+  .guardian-setup-navigation a:hover {
+    background: #1055a6;
+  }
+
+  .guardian-setup-navigation :focus-visible {
+    outline-color: var(--gold);
+  }
+}

@@ -1,9 +1,10 @@
 import { CreateGuardian } from "./application/create_guardian.js";
 import { GetGuardian } from "./application/get_guardian.js";
 import { SignInGuardian } from "./application/sign_in_guardian.js";
-import { SignUpGuardian } from "./application/sign_up_guardian.js";
+import { requireGuardianConsent, SignUpGuardian } from "./application/sign_up_guardian.js?v=20261212-g04";
 import { GuardianAuthService } from "./auth/guardian_auth_service.js?v=20261208-entry-access";
-import { FirestoreGuardianRepository } from "./infrastructure/firestore_guardian_repository.js";
+import { FirestoreGuardianRepository } from "./infrastructure/firestore_guardian_repository.js?v=20261212-g04";
+import { confirmChildSetup } from "./infrastructure/child_setup_gateway.js";
 
 const guardianRepository = new FirestoreGuardianRepository();
 const guardianAuthService = new GuardianAuthService();
@@ -43,6 +44,17 @@ async function getGuardianById(guardianId) {
   return getGuardian.execute(guardianId);
 }
 
+async function recordGuardianConsent(input) {
+  const consent = requireGuardianConsent(input);
+  const { uid } = guardianAuthService.requireCurrentUser();
+  await guardianRepository.recordConsent(uid, consent);
+}
+
+async function getGuardianChildSetup(setupId) {
+  const { uid } = guardianAuthService.requireCurrentUser();
+  return guardianRepository.getChildSetup(uid, setupId);
+}
+
 async function signOutGuardian() {
   return guardianAuthService.signOut();
 }
@@ -52,8 +64,11 @@ function onGuardianAuthStateChanged(callback) {
 }
 
 export {
+  confirmChildSetup,
   getGuardianById,
+  getGuardianChildSetup,
   onGuardianAuthStateChanged,
+  recordGuardianConsent,
   sendGuardianPasswordReset,
   signInGuardianWithEmail,
   signInGuardianWithGoogle,
