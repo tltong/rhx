@@ -47,7 +47,7 @@ actual="$(gcloud projects describe "$project" --format='value(projectNumber)')"
 [[ "$actual" == "$project_number" ]] || { echo 'Project number mismatch.' >&2; exit 1; }
 # The published app config was confirmed to name this bucket. Verify that it exists
 # in the same project before changing any role bindings.
-gcloud storage buckets describe "gs://$bucket" --format=json | python3 -c 'import json,sys; x=json.load(sys.stdin); p=x.get("project_number",x.get("projectNumber")); assert str(p)==sys.argv[1], "Bucket project mismatch"' "$project_number"
+gcloud storage buckets describe "gs://$bucket" --raw --format=json | python3 -c 'import json,sys; x=json.load(sys.stdin); p=x.get("project_number",x.get("projectNumber")); assert str(p)==sys.argv[1], "Bucket project mismatch"' "$project_number"
 printf 'Type %s to apply the above permissions: ' "$project"
 read -r answer
 [[ "$answer" == "$project" ]] || { echo 'Cancelled; no change.'; exit 1; }
@@ -64,11 +64,10 @@ fi
 gcloud projects get-iam-policy "$project" --format=json | python3 -c '
 import json,sys
 member="serviceAccount:"+sys.argv[1]
-expected=set(sys.argv[2:])
-for binding in json.load(sys.stdin).get("bindings",[]):
- if member in binding.get("members",[]) and binding.get("role") not in expected:
-  raise SystemExit("Unexpected existing project role for importer; review first.")
-' "$account" "projects/$project/roles/$db_role" "projects/$project/roles/$image_role"
+expected={(sys.argv[2],sys.argv[4],"RHX_Dot_default_database_create"),(sys.argv[3],sys.argv[5],"RHX_Dot_question_images")}
+actual={(b.get("role"),b.get("condition",{}).get("expression"),b.get("condition",{}).get("title")) for b in json.load(sys.stdin).get("bindings",[]) if member in b.get("members",[])}
+assert actual <= expected, "Unexpected existing project binding for importer; review first."
+' "$account" "projects/$project/roles/$db_role" "projects/$project/roles/$image_role" "$db_expression" "$image_expression"
 keys="$(gcloud iam service-accounts keys list --iam-account="$account" --project="$project" --managed-by=user --format='value(name)')"
 [[ -z "$keys" ]] || { echo 'Unexpected user-managed key; review existing importer identity first.' >&2; exit 1; }
 
@@ -105,6 +104,13 @@ assert x.get("oidc",{}).get("issuerUri")=="https://token.actions.githubuserconte
 assert x.get("attributeCondition")==sys.argv[1], "Trust condition mismatch"
 assert x.get("attributeMapping")=={"google.subject":"assertion.sub","attribute.repository_id":"assertion.repository_id"}, "Mapping mismatch"
 ' "$condition"
+
+# Refuse unexpected impersonation grants before adding any resource permissions.
+gcloud iam service-accounts get-iam-policy "$account" --project="$project" --format=json | python3 -c '
+import json,sys
+bindings=json.load(sys.stdin).get("bindings",[])
+assert not bindings or (len(bindings)==1 and bindings[0]["role"]=="roles/iam.workloadIdentityUser" and bindings[0]["members"]==[sys.argv[1]] and not bindings[0].get("condition")), "Unexpected existing service account trust; inspect before proceeding"
+' "$principal"
 
 # Bind only these two scoped roles, then permit only the trusted provider's repository.
 gcloud projects add-iam-policy-binding "$project" --member="serviceAccount:$account" --role="projects/$project/roles/$db_role" --condition="$db_condition" --quiet >/dev/null
