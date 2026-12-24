@@ -5,8 +5,9 @@ import {
   guardianAuthTypes
 } from "../../../config/firebase/guardian_schema.js";
 import {
-  readDocument,
-  writeDocument
+  createDocumentIfAbsent,
+  getFirebaseNamespace,
+  readDocument
 } from "../../../utils/firebase/firebase_ops.js";
 
 const GUARDIAN_AUTH_TYPE_VALUES = new Set(Object.values(guardianAuthTypes));
@@ -23,7 +24,8 @@ function toGuardian(data) {
     email: data.email,
     registrationDate: data.registrationDate,
     authMethod: data.authMethod,
-    authType: data.authType
+    authType: data.authType,
+    consent: data.consent
   });
 }
 
@@ -40,7 +42,11 @@ function toGuardianRecord(guardian) {
     email: guardian.email,
     registrationDate: guardian.registrationDate,
     authMethod: guardian.authMethod,
-    authType: guardian.authType
+    authType: guardian.authType,
+    consent: {
+      version: guardian.consent.version,
+      acceptedAt: getFirebaseNamespace().firestore.FieldValue.serverTimestamp()
+    }
   };
 }
 
@@ -52,11 +58,10 @@ export class FirestoreGuardianRepository extends GuardianRepository {
   }
 
   async save(guardian) {
-    await writeDocument(
+    await createDocumentIfAbsent(
       GUARDIANS_COLLECTION,
       guardian.id,
-      toGuardianRecord(guardian),
-      { merge: false }
+      toGuardianRecord(guardian)
     );
 
     return guardian;

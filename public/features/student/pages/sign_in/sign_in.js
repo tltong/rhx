@@ -8,7 +8,7 @@ import {
 const STUDENT_EMAIL_DOMAIN = "rhx.com";
 const STUDENT_LANDING_URL =
   "/features/student/pages/landing/landing.html";
-const PIN_PATTERN = /^\d{6}$/;
+const SECRET_CODE_PATTERN = /^\d{6}$/;
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,40}$/;
 
 const formEl = document.querySelector("#student-sign-in-form");
@@ -18,6 +18,8 @@ const submitButton = document.querySelector("#student-sign-in-submit");
 const statusEl = document.querySelector("#student-sign-in-status");
 
 let redirecting = false;
+let isCheckingSession = true;
+let isSubmitting = false;
 
 function redirectToStudentLanding() {
   if (redirecting) {
@@ -40,28 +42,27 @@ function normalizeUsername(value) {
   return username;
 }
 
-function normalizePin(value) {
-  const pin = String(value ?? "").trim();
+function normalizeSecretCode(value) {
+  const code = String(value ?? "").trim();
 
-  if (!PIN_PATTERN.test(pin)) {
-    throw new Error("PIN must be exactly 6 digits.");
+  if (!SECRET_CODE_PATTERN.test(code)) {
+    throw new Error("Enter a six-digit Secret Code.");
   }
 
-  return pin;
+  return code;
 }
 
 function setStatus(message, isError = false) {
   statusEl.textContent = message;
   statusEl.classList.toggle("is-error", isError);
+  statusEl.hidden = false;
 }
 
 function updateSubmitState() {
-  const usernameIsValid = USERNAME_PATTERN.test(
-    usernameEl.value.trim().toLowerCase()
-  );
-  const pinIsValid = PIN_PATTERN.test(pinEl.value.trim());
-
-  submitButton.disabled = !(usernameIsValid && pinIsValid);
+  const busy = isCheckingSession || isSubmitting || redirecting;
+  submitButton.disabled = busy;
+  usernameEl.disabled = isSubmitting || redirecting;
+  pinEl.disabled = isSubmitting || redirecting;
 }
 
 function getErrorMessage(error, username) {
@@ -73,7 +74,7 @@ function getErrorMessage(error, username) {
     authCode === "auth/wrong-password" ||
     authCode === "auth/invalid-login-credentials"
   ) {
-    return "Username or PIN is incorrect.";
+    return "Check your username and Secret Code, or ask your Guardian.";
   }
 
   const internalEmail = `${username}@${STUDENT_EMAIL_DOMAIN}`;
@@ -82,28 +83,38 @@ function getErrorMessage(error, username) {
     .replaceAll(internalEmail, username);
 }
 
-onStudentAuthStateChanged((authUser) => {
-  if (authUser) {
-    redirectToStudentLanding();
+onStudentAuthStateChanged(async (authUser) => {
+  try {
+    if (authUser && !isSubmitting && !redirecting && await loadCurrentStudent(authUser.uid)) {
+      redirectToStudentLanding();
+    }
+  } catch (error) {
+    console.error("Could not check the current Student session.", error);
+  } finally {
+    isCheckingSession = false;
+    updateSubmitState();
   }
 });
-
-formEl.addEventListener("input", updateSubmitState);
 
 formEl.addEventListener("submit", async (event) => {
   event.preventDefault();
 
+  if (isCheckingSession || isSubmitting || redirecting || !formEl.reportValidity()) {
+    return;
+  }
+
   let username = usernameEl.value.trim().toLowerCase();
 
-  submitButton.disabled = true;
-  setStatus("Signing in...");
+  isSubmitting = true;
+  updateSubmitState();
+  setStatus("Signing in…");
 
   try {
     username = normalizeUsername(username);
-    const pin = normalizePin(pinEl.value);
+    const secretCode = normalizeSecretCode(pinEl.value);
     const authUser = await signInStudent({
       email: `${username}@${STUDENT_EMAIL_DOMAIN}`,
-      password: pin
+      password: secretCode
     });
     const student = await loadCurrentStudent(authUser.uid);
 
@@ -112,11 +123,13 @@ formEl.addEventListener("submit", async (event) => {
       throw new Error("Student profile was not found.");
     }
 
-    setStatus("Signed in. Redirecting...");
+    setStatus("Signed in. Opening Hero HQ…");
     redirectToStudentLanding();
   } catch (error) {
     console.error(error);
     setStatus(getErrorMessage(error, username), true);
+  } finally {
+    isSubmitting = false;
     updateSubmitState();
   }
 });

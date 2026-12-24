@@ -1,158 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-MY">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ReadyHeroX</title>
-
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        background: #eef3f8;
-        color: #102a43;
-        font-family: Arial, Helvetica, sans-serif;
-        margin: 0;
-        min-height: 100vh;
-      }
-
-      main {
-        margin: 0 auto;
-        max-width: 920px;
-        padding: 56px 24px;
-      }
-
-      .page-heading {
-        margin-bottom: 28px;
-        text-align: center;
-      }
-
-      h1 {
-        font-size: 34px;
-        margin: 0 0 8px;
-      }
-
-      .page-heading p {
-        color: #52606d;
-        margin: 0;
-      }
-
-      .account-sections {
-        display: grid;
-        gap: 18px;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .demo-entry {
-        background: #ffffff;
-        border: 1px solid #cbd9e6;
-        border-radius: 8px;
-        margin-bottom: 24px;
-        padding: 26px;
-        text-align: center;
-      }
-
-      .demo-entry p { color: #52606d; margin: 8px 0 20px; }
-      .demo-entry a {
-        background: #0369a1;
-        border-radius: 6px;
-        color: #ffffff;
-        display: inline-block;
-        font-weight: 700;
-        padding: 12px 24px;
-        text-decoration: none;
-      }
-      .demo-entry a:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
-
-      .account-section {
-        background: #ffffff;
-        border: 1px solid #cbd9e6;
-        border-radius: 8px;
-        padding: 26px;
-      }
-
-      h2 {
-        font-size: 24px;
-        margin: 0 0 8px;
-      }
-
-      .account-section p {
-        color: #52606d;
-        margin: 0 0 22px;
-      }
-
-      nav {
-        display: grid;
-        gap: 10px;
-      }
-
-      nav a {
-        border: 1px solid #0369a1;
-        border-radius: 6px;
-        color: #0369a1;
-        display: block;
-        font-weight: 700;
-        padding: 12px 16px;
-        text-align: center;
-        text-decoration: none;
-      }
-
-      nav a:first-child {
-        background: #0369a1;
-        color: #ffffff;
-      }
-
-      nav a:hover,
-      nav a:focus-visible {
-        box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.14);
-        outline: 0;
-      }
-
-      @media (max-width: 680px) {
-        main {
-          padding: 34px 16px;
-        }
-
-        .account-sections {
-          grid-template-columns: 1fr;
-        }
-      }
-    </style>
+    <title>Welcome to ReadyHeroX</title>
+    <link rel="stylesheet" href="/features/access/access.css?v=20261208">
   </head>
   <body>
-    <main>
-      <header class="page-heading">
-        <h1>Welcome Student and Guardian</h1>
-        <p>Choose how you want to continue.</p>
-      </header>
+    <header class="access-header">
+      <a class="brand" href="/index.html">
+        <img src="/features/access/assets/readyherox-logo.jpg" alt="ReadyHeroX" width="655" height="179">
+      </a>
+      <a class="header-link" href="/demo">Try the demo</a>
+    </header>
 
-      <section class="demo-entry" aria-labelledby="demo-heading">
-        <h2 id="demo-heading">Try ReadyHeroX</h2>
-        <p>Explore practice, tutor review, news, and coins. No sign-up required.</p>
-        <a href="/demo">Try RHX</a>
+    <main class="access-layout entry-layout">
+      <article class="visual-panel">
+        <div class="visual-copy">
+          <p class="visual-title">Build confidence, one subject at a time.</p>
+          <p>See where your child is ready and what to practise next.</p>
+        </div>
+        <img class="cover-image" src="/features/access/assets/learning-cover.jpg" alt="Three children studying together" width="1335" height="800">
+      </article>
+
+      <section class="access-panel entry-panel" aria-labelledby="page-title">
+        <header class="panel-heading">
+          <h1 id="page-title">Welcome to ReadyHeroX</h1>
+          <p>Choose how you’d like to continue.</p>
+        </header>
+
+        <section class="role-panel" aria-labelledby="guardian-title">
+          <h2 id="guardian-title">Guardian</h2>
+          <p>Set up your child’s access and see their learning progress.</p>
+          <div class="role-actions">
+            <a class="access-button primary-button" href="/features/guardian/pages/sign_up/sign_up.html">Create Guardian account <span aria-hidden="true">→</span></a>
+            <a class="access-button secondary-button" href="/features/guardian/pages/sign_in/sign_in.html">Guardian sign-in</a>
+          </div>
+        </section>
+
+        <section class="role-panel" aria-labelledby="student-title">
+          <h2 id="student-title">Student</h2>
+          <p>Use the username and Secret Code from your Guardian.</p>
+          <a class="access-button secondary-button" href="/features/student/pages/sign_in/sign_in.html">Student sign-in <span aria-hidden="true">→</span></a>
+        </section>
       </section>
-
-      <div class="account-sections">
-        <section class="account-section">
-          <h2>Student</h2>
-          <p>Access your learning account.</p>
-          <nav aria-label="Student account">
-            <a href="/features/student/pages/sign_up/sign_up.html">Student Sign Up</a>
-            <a href="/features/student/pages/sign_in/sign_in.html">Student Sign In</a>
-          </nav>
-        </section>
-
-        <section class="account-section">
-          <h2>Guardian</h2>
-          <p>Access your guardian account.</p>
-          <nav aria-label="Guardian account">
-            <a href="/features/guardian/pages/sign_up/sign_up.html">Guardian Sign Up</a>
-            <a href="/features/guardian/pages/sign_in/sign_in.html">Guardian Sign In</a>
-          </nav>
-        </section>
-      </div>
     </main>
   </body>
 </html>
