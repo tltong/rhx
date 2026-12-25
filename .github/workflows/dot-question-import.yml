@@ -9,13 +9,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository_id == '1296445391' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1296445391' && github.actor_id == '13938342' && github.ref == 'refs/heads/main'
+    environment: rhx-question-import
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Obtain a short-lived importer token
-        id: auth
-        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Obtain short-lived cloud importer token
+        id: cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
           create_credentials_file: false
           export_environment_variables: false
@@ -25,17 +29,21 @@ jobs:
           token_format: access_token
           access_token_lifetime: 600s
           access_token_scopes: https://www.googleapis.com/auth/cloud-platform
-      - name: Verify read access without reading student records or writing
+      - name: Obtain separate read-only Drive and Sheets token
+        id: drive
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          create_credentials_file: false
+          export_environment_variables: false
+          project_id: readyherox
+          workload_identity_provider: projects/788606405643/locations/global/workloadIdentityPools/rhx-dot-import/providers/github
+          service_account: rhx-dot-question-import@readyherox.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly,https://www.googleapis.com/auth/spreadsheets.readonly
+      - name: Check authorized source folders and question bank read access only
         env:
-          RHX_TOKEN: ${{ steps.auth.outputs.access_token }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json, os, urllib.request
-          url = "https://firestore.googleapis.com/v1/projects/readyherox/databases/(default)/documents/syllabuses?pageSize=1&mask.fieldPaths=year"
-          req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["RHX_TOKEN"]})
-          with urllib.request.urlopen(req, timeout=25) as result:
-              data = json.load(result)
-              assert result.status == 200 and "documents" in data
-          print("Keyless ReadyHeroX syllabus read verified; no Firestore writes performed.")
-          PY
+          RHX_CLOUD_TOKEN: ${{ steps.cloud.outputs.access_token }}
+          RHX_DRIVE_TOKEN: ${{ steps.drive.outputs.access_token }}
+          RHX_IMPORT_DRIVE_CONFIG: ${{ secrets.RHX_IMPORT_DRIVE_CONFIG }}
+        run: python3 scripts/check-dot-question-import-access.py
