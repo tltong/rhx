@@ -1,90 +1,156 @@
-name: ReadyHeroX Hosting-only release
+name: ReadyHeroX approved production release
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Check access only, or deploy the tested main revision"
+        description: Check connection only, or deploy the exact tested candidate
         type: choice
         options: [check, release]
         default: check
         required: true
       expected_sha:
-        description: "Exact current main commit SHA"
-        required: true
+        description: Exact tested candidate SHA (release mode only)
         type: string
-      pull_request:
-        description: "Merged and tested PR number (required for release)"
         required: false
+      expected_main:
+        description: Exact current main base SHA (release mode only)
         type: string
+        required: false
+      pull_request:
+        description: Exact tested pull request number (release only)
+        type: string
+        required: false
+      targets:
+        description: Comma-separated exact targets, e.g. hosting,firestore:rules,functions:default:demo
+        type: string
+        required: false
 permissions:
   contents: read
   pull-requests: read
   actions: read
   id-token: write
 concurrency:
-  group: rhx-production-hosting
+  group: rhx-production-release
   cancel-in-progress: false
 jobs:
   release:
-    if: github.repository_id == '1296445391' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1296445391' && github.actor_id == '13938342' && github.ref == 'refs/heads/dot/rhx-release-control'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      RHX_MODE: ${{ inputs.mode }}
+      RHX_BASE: ${{ inputs.expected_main }}
+      RHX_CANDIDATE: ${{ inputs.expected_sha }}
+      RHX_PR: ${{ inputs.pull_request }}
+      RHX_TARGETS: ${{ inputs.targets }}
+      RHX_CANDIDATE_DIR: ${{ github.workspace }}/candidate
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check out trusted release controller only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
+          path: controller
+      - name: Validate dispatch inputs before candidate checkout
+        run: |
+          set -euo pipefail
+          [[ "$RHX_MODE" == check || "$RHX_MODE" == release ]]
+          if [[ "$RHX_MODE" == release ]]; then
+            [[ "$RHX_BASE" =~ ^[0-9a-f]{40}$ && "$RHX_CANDIDATE" =~ ^[0-9a-f]{40}$ && "$RHX_PR" =~ ^[1-9][0-9]*$ ]]
+            python3 -c "import sys;sys.path.insert(0,'controller/scripts');import importlib.util; s=importlib.util.spec_from_file_location('guard','controller/scripts/dot-release-guard.py'); m=importlib.util.module_from_spec(s);s.loader.exec_module(m);m.targets(__import__('os').environ['RHX_TARGETS'])"
+          else
+            [[ -z "$RHX_BASE$RHX_CANDIDATE$RHX_PR$RHX_TARGETS" ]]
+          fi
+      - name: Check out exact approved candidate
+        if: inputs.mode == 'release'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.expected_sha }}
+          fetch-depth: 0
+          path: candidate
+      - name: Verify approved PR and passed CI, main unchanged and targets complete
+        if: inputs.mode == 'release'
+        run: python3 controller/scripts/dot-release-guard.py validate
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: "22"
-      - name: Verify the exact approved and tested revision
+          node-version: '22'
+      - name: Install pinned Firebase CLI
+        run: npm install --prefix "$RUNNER_TEMP/rhx-firebase-cli" --no-audit --no-fund firebase-tools@15.34.0
+      - name: Install Node Functions dependencies before authenticating
+        if: inputs.mode == 'release' && contains(inputs.targets, 'functions:default:')
+        working-directory: candidate/functions
         env:
-          EXPECTED: ${{ inputs.expected_sha }}
-          MODE: ${{ inputs.mode }}
-          PR: ${{ inputs.pull_request }}
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci --no-fund --no-audit
+      - name: Prepare and test pinned Python OCR codebase when requested
+        if: inputs.mode == 'release' && contains(inputs.targets, 'functions:paddleocr:')
+        working-directory: candidate
         run: |
           set -euo pipefail
-          [[ "$EXPECTED" =~ ^[0-9a-f]{40}$ && "$EXPECTED" == "$GITHUB_SHA" && "$EXPECTED" == "$(git rev-parse HEAD)" ]]
-          [[ "$(git ls-remote https://github.com/tltong/rhx.git refs/heads/main | cut -f1)" == "$EXPECTED" ]]
-          [[ "$MODE" == check || "$MODE" == release ]]
-          if [[ "$MODE" == release ]]; then
-            [[ "$PR" =~ ^[1-9][0-9]*$ ]]
-            gh api "repos/tltong/rhx/pulls/$PR" > "$RUNNER_TEMP/rhx-release-pr.json"
-            head_sha="$(jq -er --arg sha "$EXPECTED" 'select(.merged == true and .merge_commit_sha == $sha and .base.ref == "main" and .head.repo.id == 1296445391) | .head.sha' "$RUNNER_TEMP/rhx-release-pr.json")"
-            gh api "repos/tltong/rhx/actions/workflows/demo-tests.yml/runs?head_sha=$head_sha&event=pull_request&per_page=100" | jq -e --arg sha "$head_sha" '.workflow_runs | map(select(.head_sha == $sha and .status == "completed" and .conclusion == "success")) | length > 0' >/dev/null
-          fi
-      - name: Install pinned Firebase CLI before authentication
-        run: npm install --prefix "$RUNNER_TEMP/rhx-firebase-cli" --no-fund --no-audit firebase-tools@15.34.0
-      - name: Authenticate with dedicated keyless Hosting identity
+          python3.12 -m venv functions/paddleocr/venv
+          functions/paddleocr/venv/bin/python -m pip install -r functions/paddleocr/requirements.txt
+          python3 functions/paddleocr/scripts/prepare_models.py
+          python3 functions/paddleocr/scripts/prepare_models.py --verify
+          functions/paddleocr/venv/bin/python -m unittest discover -s functions/paddleocr/tests -v
+      - name: Obtain short-lived keyless release credentials
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        id: auth
         with:
           project_id: readyherox
-          workload_identity_provider: projects/788606405643/locations/global/workloadIdentityPools/rhx-dot-hosting/providers/github
-          service_account: rhx-dot-hosting-release@readyherox.iam.gserviceaccount.com
+          workload_identity_provider: projects/788606405643/locations/global/workloadIdentityPools/rhx-dot-release/providers/github
+          service_account: rhx-dot-production-release@readyherox.iam.gserviceaccount.com
           create_credentials_file: true
-      - name: Verify Hosting access
+          token_format: access_token
+          access_token_lifetime: 3600s
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+      - name: Read-only permission checks
         env:
-          FIREBASE_CLI_DISABLE_USAGE_REPORTING: "true"
+          RHX_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
+          set -euo pipefail
+          python3 controller/scripts/dot-release-guard.py permissions
           "$RUNNER_TEMP/rhx-firebase-cli/node_modules/.bin/firebase" hosting:sites:list --project readyherox --non-interactive
-      - name: Deploy Hosting only
+          "$RUNNER_TEMP/rhx-firebase-cli/node_modules/.bin/firebase" functions:list --project readyherox --non-interactive
+          echo 'Keyless Hosting, Functions and rules/index access verified. No deploy performed by this step.'
+      - name: Deploy and verify ordered, explicitly approved components
         if: inputs.mode == 'release'
         env:
-          FIREBASE_CLI_DISABLE_USAGE_REPORTING: "true"
-          EXPECTED: ${{ inputs.expected_sha }}
+          RHX_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          [[ "$(git ls-remote https://github.com/tltong/rhx.git refs/heads/main | cut -f1)" == "$EXPECTED" ]]
-          [[ "$(git rev-parse HEAD)" == "$EXPECTED" ]]
-          "$RUNNER_TEMP/rhx-firebase-cli/node_modules/.bin/firebase" deploy --only hosting --project readyherox --non-interactive
-      - name: Check restored public entry and visual question bank files
-        if: inputs.mode == 'release'
-        run: |
-          set -euo pipefail
-          for path in index.html features/guardian/pages/sign_in/sign_in.html features/guardian/pages/sign_up/sign_up.html features/student/pages/sign_in/sign_in.html features/question/pages/admin/visual_question_bank.html; do
-            curl --fail --silent --show-error --retry 3 --header 'Cache-Control: no-cache' "https://readyherox.web.app/$path?release=$GITHUB_SHA" -o "$RUNNER_TEMP/rhx-live-file"
-            cmp "$RUNNER_TEMP/rhx-live-file" "public/$path"
+          guard="$GITHUB_WORKSPACE/controller/scripts/dot-release-guard.py"
+          cli="$RUNNER_TEMP/rhx-firebase-cli/node_modules/.bin/firebase"
+          python3 "$guard" validate
+          cd "$RHX_CANDIDATE_DIR"
+          IFS=, read -ra targets <<< "$RHX_TARGETS"
+          [[ "$(git rev-parse HEAD)" == "$RHX_CANDIDATE" ]]
+          # Indexes before dependent functions; Hosting last. No delete-confirmation bypass.
+          # Stop immediately if any component fails; never auto-promote main.
+          for category in firestore:indexes firestore:rules functions hosting; do
+            picked=()
+            for t in "${targets[@]}"; do
+              if [[ "$t" == "$category" || ( "$category" == functions && "$t" == functions:* ) ]]; then picked+=("$t"); fi
+            done
+            ((${#picked[@]} > 0)) || continue
+            python3 "$guard" validate
+            selected=$(IFS=,; echo "${picked[*]}")
+            started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            echo "Deploying $selected from $RHX_CANDIDATE"
+            "$cli" deploy --only "$selected" --project readyherox --non-interactive
+            echo "Firebase CLI succeeded: $selected"
+            case "$category" in
+              firestore:indexes) python3 "$guard" indexes ;;
+              firestore:rules) python3 "$guard" rules ;;
+              functions) python3 "$guard" functions --started "$started" ;;
+              hosting) python3 "$guard" hosting ;;
+            esac
+            printf 'Verified component: %s\n' "$selected" >> "$GITHUB_STEP_SUMMARY"
           done
-          echo "Verified both deployed paths match the tested release."
+          python3 "$guard" validate
+          printf '\nCandidate %s deployed and component checks passed. Main intentionally unchanged; independently smoke-test and merge the exact tested tree only after success.\n' "$RHX_CANDIDATE" >> "$GITHUB_STEP_SUMMARY"
