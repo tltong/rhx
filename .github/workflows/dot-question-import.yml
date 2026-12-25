@@ -1,6 +1,25 @@
 name: ReadyHeroX question import access check
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only access, exact six-row plan, or apply six-row pilot
+        type: choice
+        options: [access, plan, pilot]
+        default: access
+        required: true
+      math_rows:
+        description: Three reviewed Mathematics row IDs, comma-separated
+        type: string
+        required: false
+      science_rows:
+        description: Three reviewed Science row IDs, comma-separated
+        type: string
+        required: false
+      expected_digest:
+        description: Exact reviewed source SHA-256 digest
+        type: string
+        required: false
 permissions:
   contents: read
   id-token: write
@@ -12,11 +31,16 @@ jobs:
     if: github.repository_id == '1296445391' && github.actor_id == '13938342' && github.ref == 'refs/heads/main'
     environment: rhx-question-import
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Validate pilot code before authenticating
+        if: inputs.mode != 'access'
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow==13.0.0
+          python3 -B scripts/test-dot-import-pilot.py
       - name: Obtain short-lived cloud importer token
         id: cloud
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
@@ -27,7 +51,7 @@ jobs:
           workload_identity_provider: projects/788606405643/locations/global/workloadIdentityPools/rhx-dot-import/providers/github
           service_account: rhx-dot-question-import@readyherox.iam.gserviceaccount.com
           token_format: access_token
-          access_token_lifetime: 600s
+          access_token_lifetime: 900s
           access_token_scopes: https://www.googleapis.com/auth/cloud-platform
       - name: Obtain separate read-only Drive and Sheets token
         id: drive
@@ -39,11 +63,23 @@ jobs:
           workload_identity_provider: projects/788606405643/locations/global/workloadIdentityPools/rhx-dot-import/providers/github
           service_account: rhx-dot-question-import@readyherox.iam.gserviceaccount.com
           token_format: access_token
-          access_token_lifetime: 600s
+          access_token_lifetime: 900s
           access_token_scopes: https://www.googleapis.com/auth/drive.readonly,https://www.googleapis.com/auth/spreadsheets.readonly
       - name: Check authorized source folders and question bank read access only
+        if: inputs.mode == 'access'
         env:
           RHX_CLOUD_TOKEN: ${{ steps.cloud.outputs.access_token }}
           RHX_DRIVE_TOKEN: ${{ steps.drive.outputs.access_token }}
           RHX_IMPORT_DRIVE_CONFIG: ${{ secrets.RHX_IMPORT_DRIVE_CONFIG }}
         run: python3 scripts/check-dot-question-import-access.py
+      - name: Verify and execute only the explicitly selected six-row pilot
+        if: inputs.mode == 'plan' || inputs.mode == 'pilot'
+        env:
+          RHX_CLOUD_TOKEN: ${{ steps.cloud.outputs.access_token }}
+          RHX_DRIVE_TOKEN: ${{ steps.drive.outputs.access_token }}
+          RHX_IMPORT_DRIVE_CONFIG: ${{ secrets.RHX_IMPORT_DRIVE_CONFIG }}
+          RHX_MODE: ${{ inputs.mode }}
+          RHX_MATH_ROWS: ${{ inputs.math_rows }}
+          RHX_SCIENCE_ROWS: ${{ inputs.science_rows }}
+          RHX_EXPECTED_DIGEST: ${{ inputs.expected_digest }}
+        run: python3 scripts/dot-import-pilot.py
